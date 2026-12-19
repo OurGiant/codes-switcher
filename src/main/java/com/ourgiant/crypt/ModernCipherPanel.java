@@ -26,10 +26,10 @@ public class ModernCipherPanel extends JPanel {
     private final JButton decryptButton = new JButton("Decrypt");
     private final JButton copyButton = new JButton("Copy Output");
     private final JButton clearButton = new JButton("Clear All");
-    private final JLabel status = new JLabel(" ");
+    private final JTextArea status = Ui.status();
 
     public ModernCipherPanel() {
-        super(new BorderLayout(10, 10));
+        super(Ui.border(10, 10));
 
         algorithmBox.setToolTipText("Used when encrypting. Decryption reads the algorithm from the data.");
         passwordField.setToolTipText("The key is derived from this password with PBKDF2-HMAC-SHA256 ("
@@ -37,34 +37,24 @@ public class ModernCipherPanel extends JPanel {
         char echo = passwordField.getEchoChar();
         showPassword.addActionListener(e -> passwordField.setEchoChar(showPassword.isSelected() ? 0 : echo));
 
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel controls = new JPanel(Ui.row(FlowLayout.LEFT));
         controls.add(new JLabel("Algorithm:"));
         controls.add(algorithmBox);
         controls.add(new JLabel("Password:"));
         controls.add(passwordField);
         controls.add(showPassword);
-        controls.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
+        controls.setBorder(Ui.pad(10, 10, 5, 10));
 
-        JPanel center = new JPanel(new GridLayout(2, 1, 10, 10));
-        center.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        JPanel center = new JPanel(Ui.grid(2, 1, 10, 10));
+        center.setBorder(Ui.pad(5, 10, 5, 10));
         center.add(titled("Input (plaintext to encrypt, or Base64 to decrypt)", inputArea));
         center.add(titled("Output", outputArea));
 
-        styleButton(encryptButton, new Color(76, 175, 80));
-        styleButton(decryptButton, new Color(33, 150, 243));
-        styleButton(copyButton, new Color(156, 39, 176));
-        styleButton(clearButton, new Color(244, 67, 54));
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        buttons.add(encryptButton);
-        buttons.add(decryptButton);
-        buttons.add(copyButton);
-        buttons.add(clearButton);
-
-        JPanel south = new JPanel(new BorderLayout());
-        south.add(buttons, BorderLayout.CENTER);
-        status.setBorder(BorderFactory.createEmptyBorder(0, 12, 8, 12));
-        south.add(status, BorderLayout.SOUTH);
+        JPanel south = new JPanel(Ui.border(10, 0));
+        south.setBorder(Ui.pad(0, 10, 10, 10));
+        south.add(status, BorderLayout.CENTER);
+        south.add(Ui.actions(encryptButton, clearButton, copyButton, decryptButton), BorderLayout.EAST);
 
         add(controls, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
@@ -171,7 +161,7 @@ public class ModernCipherPanel extends JPanel {
         JTextArea area = new JTextArea(10, 40);
         area.setLineWrap(true);
         area.setWrapStyleWord(!editable);
-        area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(area);
         area.setEditable(editable);
         return area;
     }
@@ -183,12 +173,4 @@ public class ModernCipherPanel extends JPanel {
         return p;
     }
 
-    private static void styleButton(JButton button, Color color) {
-        button.setBackground(color);
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setFont(new Font("Arial", Font.BOLD, 12));
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-    }
 }

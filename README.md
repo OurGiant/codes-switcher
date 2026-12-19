@@ -176,6 +176,7 @@ src/main/java/com/ourgiant/crypt/
 ├── AppPreferences.java        # Local app state (update notice, theme, window layout)
 ├── AboutDialog.java           # Help > About: version + update check
 ├── ThemeManager.java          # FlatLaf theme selection/persistence
+├── Ui.java                    # Shared fonts, colors, spacing and button rows, scaled to the display
 ├── ScreenHost.java            # How tool classes hand their screens to the main window
 ├── TextEnhancements.java      # File drop, right-click menu, hints on every text box
 ├── CopyFormat.java            # "Copy As" escaping (no Swing)
@@ -215,6 +216,7 @@ src/main/java/com/ourgiant/crypt/
 ## Dependencies
 
 - [FlatLaf](https://www.formdev.com/flatlaf/) 3.7.2 (+ `flatlaf-intellij-themes`, `flatlaf-extras`) — UI theming
+- [Inter](https://rsms.me/inter/) 4.1 and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) 2.304 (SIL Open Font License), via FlatLaf's font packages — interface and code fonts
 - [SLF4J](https://www.slf4j.org/) 2.0.16 + [Logback](https://logback.qos.ch/) 1.6.1 — logging
 - [Jackson Databind](https://github.com/FasterXML/jackson-databind) 2.18.9 — parses the GitHub releases API response, JWT header/payload JSON, and JWKS documents
 - No crypto library dependency — the JDK covers HMAC/RSA/EC/Ed25519, AES-GCM, ChaCha20-Poly1305, SHA-3, PBKDF2, certificates and keystores. BLAKE2b and the DER reader/writer used for CSRs and certificate building are small in-repo implementations, tested against RFC vectors, OpenSSL and keytool

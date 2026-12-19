@@ -38,8 +38,8 @@ public class KeyGeneratorPanel extends JPanel {
 
     /** @param openInInspector receives the certificate PEM */
     public KeyGeneratorPanel(Consumer<String> openInInspector) {
-        super(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        super(Ui.border(8, 8));
+        setBorder(Ui.pad(10, 10, 10, 10));
 
         sansField.setToolTipText("Comma-separated host names and IPs, e.g. example.com, *.example.com, 10.0.0.5, email:me@example.com. "
                 + "Empty: the CN is used.");
@@ -48,7 +48,7 @@ public class KeyGeneratorPanel extends JPanel {
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(new TitledBorder("Settings"));
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(3, 4, 3, 4);
+        c.insets = Ui.insets(3, 4, 3, 4);
         c.anchor = GridBagConstraints.WEST;
         int y = 0;
         add(form, c, y++, "Key type:", keyTypeBox);
@@ -68,19 +68,14 @@ public class KeyGeneratorPanel extends JPanel {
         outputs.addTab("Certificate", new JScrollPane(certArea));
 
         JButton copy = new JButton("Copy Shown");
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.add(generateButton);
-        buttons.add(copy);
-        buttons.add(saveP12Button);
-        buttons.add(inspectButton);
+        JPanel buttons = Ui.actions(generateButton, inspectButton, saveP12Button, copy);
         saveP12Button.setEnabled(false);
         inspectButton.setEnabled(false);
 
-        JLabel warning = new JLabel("Keys are generated on this computer and never leave it. "
+        JTextArea warning = Ui.note("Keys are generated on this computer and never leave it. "
                 + "The private key is shown unencrypted — store it safely.");
-        warning.setFont(warning.getFont().deriveFont(Font.ITALIC));
 
-        JPanel south = new JPanel(new BorderLayout());
+        JPanel south = new JPanel(Ui.border(0, 8));
         south.add(warning, BorderLayout.NORTH);
         south.add(buttons, BorderLayout.SOUTH);
 
@@ -198,7 +193,7 @@ public class KeyGeneratorPanel extends JPanel {
     private static JTextArea mono() {
         JTextArea a = new JTextArea(10, 64);
         a.setEditable(false);
-        a.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(a);
         return a;
     }
 }

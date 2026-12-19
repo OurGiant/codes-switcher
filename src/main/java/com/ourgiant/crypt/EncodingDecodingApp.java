@@ -98,7 +98,7 @@ public class EncodingDecodingApp extends JFrame {
         setupEventHandlers();
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setTitle("Universal Encoder/Decoder v1.0");
-        setSize(800, 600);
+        setSize(Ui.size(800, 600));
         setLocationRelativeTo(null);
         setJMenuBar(AppLauncher.createMenuBar(this));
 
@@ -117,7 +117,7 @@ public class EncodingDecodingApp extends JFrame {
         inputTextArea = new JTextArea(10, 40);
         inputTextArea.setLineWrap(true);
         inputTextArea.setWrapStyleWord(true);
-        inputTextArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(inputTextArea);
         // Dropped files go through Open File's byte-aware loader, so binary files encode exactly.
         inputTextArea.putClientProperty(TextEnhancements.FILE_DROP_HANDLER,
                 (java.util.function.Consumer<java.nio.file.Path>) this::loadFile);
@@ -126,7 +126,7 @@ public class EncodingDecodingApp extends JFrame {
         outputTextArea = new JTextArea(10, 40);
         outputTextArea.setLineWrap(true);
         outputTextArea.setWrapStyleWord(true);
-        outputTextArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(outputTextArea);
         outputTextArea.setEditable(false);
         
         // Buttons
@@ -137,19 +137,18 @@ public class EncodingDecodingApp extends JFrame {
         swapButton = new JButton("Swap ↕");
         detectButton = new JButton("Detect Format");
         detectButton.setToolTipText("Guess the input's format and select it");
-        detectLabel = new JLabel(" ");
+        detectLabel = new JLabel(" ") {
+            @Override
+            public void setText(String text) {
+                super.setText(text);
+                setVisible(!text.isBlank()); // no empty line above the input until there is something to say
+            }
+        };
         openFileButton = new JButton("Open File…");
         openFileButton.setToolTipText("Load a file as input. Binary files are kept as raw bytes for Base64, Hex, hashes, etc.");
         saveOutputButton = new JButton("Save Output…");
         saveOutputButton.setToolTipText("Write the output to a file (decoded binary data is saved byte-for-byte)");
         
-        // Style buttons
-        styleButton(encodeButton, new Color(76, 175, 80));
-        styleButton(decodeButton, new Color(33, 150, 243));
-        styleButton(clearButton, new Color(244, 67, 54));
-        styleButton(copyButton, new Color(156, 39, 176));
-        styleButton(swapButton, new Color(255, 152, 0));
-
         // Blowfish tab
         blowfishKeyField = new JTextField(24);
         blowfishCrcCheckBox = new JCheckBox("CRC framing", true);
@@ -161,7 +160,7 @@ public class EncodingDecodingApp extends JFrame {
                 + "CBC is the standard mode used by OpenSSL (bf-cbc), PHP mcrypt and others.");
         blowfishKeyFormatBox = new JComboBox<>(new String[]{KEY_TEXT, KEY_HEX});
         blowfishIvField = new JTextField(16);
-        blowfishIvField.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(blowfishIvField);
         blowfishIvField.setToolTipText("8-byte IV as 16 hex digits. Left empty on encrypt, a random IV is generated.");
         blowfishRandomIvButton = new JButton("Random IV");
         blowfishPaddingBox = new JComboBox<>(BlowfishCbc.Padding.values());
@@ -170,12 +169,12 @@ public class EncodingDecodingApp extends JFrame {
         blowfishInputArea = new JTextArea(10, 40);
         blowfishInputArea.setLineWrap(true);
         blowfishInputArea.setWrapStyleWord(true);
-        blowfishInputArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(blowfishInputArea);
 
         blowfishOutputArea = new JTextArea(10, 40);
         blowfishOutputArea.setLineWrap(true);
         blowfishOutputArea.setWrapStyleWord(true);
-        blowfishOutputArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(blowfishOutputArea);
         blowfishOutputArea.setEditable(false);
 
         blowfishEncryptButton = new JButton("Encrypt");
@@ -183,44 +182,32 @@ public class EncodingDecodingApp extends JFrame {
         blowfishClearButton = new JButton("Clear All");
         blowfishCopyButton = new JButton("Copy Output");
 
-        styleButton(blowfishEncryptButton, new Color(76, 175, 80));
-        styleButton(blowfishDecryptButton, new Color(33, 150, 243));
-        styleButton(blowfishClearButton, new Color(244, 67, 54));
-        styleButton(blowfishCopyButton, new Color(156, 39, 176));
     }
     
-    private void styleButton(JButton button, Color color) {
-        button.setBackground(color);
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setFont(new Font("Arial", Font.BOLD, 12));
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-    }
     
     private void setupLayout() {
-        setLayout(new BorderLayout(10, 10));
+        setLayout(Ui.border(10, 10));
 
         // Top panel with method selection
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel topPanel = new JPanel(Ui.row(FlowLayout.LEFT));
         topPanel.add(new JLabel("Encoding Method:"));
         topPanel.add(methodComboBox);
         topPanel.add(detectButton);
 
-        JPanel fileButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel fileButtons = new JPanel(Ui.row(FlowLayout.RIGHT));
         fileButtons.add(openFileButton);
         fileButtons.add(saveOutputButton);
         JPanel topRow = new JPanel(new BorderLayout());
         topRow.add(topPanel, BorderLayout.CENTER);
         topRow.add(fileButtons, BorderLayout.EAST);
         // Status of Detect / Open / Save on its own line so long messages aren't clipped.
-        detectLabel.setBorder(BorderFactory.createEmptyBorder(0, 15, 0, 10));
+        detectLabel.setBorder(Ui.pad(6, 0, 0, 0));
         topRow.add(detectLabel, BorderLayout.SOUTH);
-        topPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
+        topRow.setBorder(Ui.pad(10, 10, 0, 10));
         
         // Center panel with text areas
-        JPanel centerPanel = new JPanel(new GridLayout(2, 1, 10, 10));
-        centerPanel.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        JPanel centerPanel = new JPanel(Ui.grid(2, 1, 10, 10));
+        centerPanel.setBorder(Ui.pad(5, 10, 5, 10));
         
         // Input panel
         JPanel inputPanel = new JPanel(new BorderLayout());
@@ -236,16 +223,11 @@ public class EncodingDecodingApp extends JFrame {
         centerPanel.add(outputPanel);
         
         // Bottom panel with buttons
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        buttonPanel.add(encodeButton);
-        buttonPanel.add(decodeButton);
-        buttonPanel.add(swapButton);
-        buttonPanel.add(copyButton);
-        buttonPanel.add(clearButton);
-        buttonPanel.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
+        JPanel buttonPanel = Ui.actions(encodeButton, clearButton, copyButton, swapButton, decodeButton);
+        buttonPanel.setBorder(Ui.pad(0, 10, 10, 10));
 
         // Text-codec tab aggregates the existing method/input/output/button panels
-        JPanel codecTab = new JPanel(new BorderLayout(10, 10));
+        JPanel codecTab = new JPanel(Ui.border(10, 10));
         codecTab.add(topRow, BorderLayout.NORTH);
         codecTab.add(centerPanel, BorderLayout.CENTER);
         codecTab.add(buttonPanel, BorderLayout.SOUTH);
@@ -263,7 +245,7 @@ public class EncodingDecodingApp extends JFrame {
 
     private JPanel buildBlowfishTab() {
         // Mode, key and CRC on the first row; CBC-only options on the second
-        JPanel firstRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel firstRow = new JPanel(Ui.row(FlowLayout.LEFT));
         firstRow.add(new JLabel("Mode:"));
         firstRow.add(blowfishModeBox);
         firstRow.add(new JLabel("Key:"));
@@ -271,7 +253,7 @@ public class EncodingDecodingApp extends JFrame {
         firstRow.add(blowfishKeyFormatBox);
         firstRow.add(blowfishCrcCheckBox);
 
-        blowfishCbcOptions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        blowfishCbcOptions = new JPanel(Ui.row(FlowLayout.LEFT));
         blowfishCbcOptions.add(new JLabel("IV (hex):"));
         blowfishCbcOptions.add(blowfishIvField);
         blowfishCbcOptions.add(blowfishRandomIvButton);
@@ -280,13 +262,13 @@ public class EncodingDecodingApp extends JFrame {
         blowfishCbcOptions.add(new JLabel("Ciphertext as:"));
         blowfishCbcOptions.add(blowfishEncodingBox);
 
-        JPanel controls = new JPanel(new GridLayout(2, 1));
+        JPanel controls = new JPanel(Ui.grid(2, 1, 0, 6));
         controls.add(firstRow);
         controls.add(blowfishCbcOptions);
-        controls.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
+        controls.setBorder(Ui.pad(10, 10, 5, 10));
 
-        JPanel center = new JPanel(new GridLayout(2, 1, 10, 10));
-        center.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        JPanel center = new JPanel(Ui.grid(2, 1, 10, 10));
+        center.setBorder(Ui.pad(5, 10, 5, 10));
 
         JPanel inputPanel = new JPanel(new BorderLayout());
         inputPanel.setBorder(new TitledBorder("Input (plaintext to encrypt, or ciphertext to decrypt)"));
@@ -299,14 +281,10 @@ public class EncodingDecodingApp extends JFrame {
         center.add(inputPanel);
         center.add(outputPanel);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        buttons.add(blowfishEncryptButton);
-        buttons.add(blowfishDecryptButton);
-        buttons.add(blowfishCopyButton);
-        buttons.add(blowfishClearButton);
-        buttons.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
+        JPanel buttons = Ui.actions(blowfishEncryptButton, blowfishClearButton, blowfishCopyButton, blowfishDecryptButton);
+        buttons.setBorder(Ui.pad(0, 10, 10, 10));
 
-        JPanel tab = new JPanel(new BorderLayout(10, 10));
+        JPanel tab = new JPanel(Ui.border(10, 10));
         tab.add(controls, BorderLayout.NORTH);
         tab.add(center, BorderLayout.CENTER);
         tab.add(buttons, BorderLayout.SOUTH);

@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.io.*;
@@ -36,7 +35,7 @@ public class GPGDecryptor extends JFrame {
 
     /** The shared log, buttons and status line, for the main window to show under any GPG screen. */
     public JComponent detachFooter() {
-        JPanel footer = new JPanel(new BorderLayout(6, 6));
+        JPanel footer = new JPanel(Ui.border(6, 6));
         footer.add(logPane, BorderLayout.CENTER);
         footer.add(bottomPane, BorderLayout.SOUTH);
         return footer;
@@ -54,7 +53,7 @@ public class GPGDecryptor extends JFrame {
     public GPGDecryptor() {
         setTitle("GPG Tools");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(900, 700);
+        setSize(Ui.size(900, 700));
         setLocationRelativeTo(null);
         setJMenuBar(AppLauncher.createMenuBar(this));
         Image icon = AppLauncher.loadAppIcon();
@@ -67,15 +66,15 @@ public class GPGDecryptor extends JFrame {
     }
 
     private void initComponents() {
-        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
-        mainPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
+        JPanel mainPanel = new JPanel(Ui.border(10, 10));
+        mainPanel.setBorder(Ui.pad(15, 15, 15, 15));
 
         // File selection panel
         JPanel filePanel = new JPanel(new GridBagLayout());
         filePanel.setBorder(new TitledBorder("File Selection"));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = Ui.insets(5, 5, 5, 5);
 
         // Encrypted file
         gbc.gridx = 0;
@@ -143,21 +142,18 @@ public class GPGDecryptor extends JFrame {
         // Log area
         logArea = new JTextArea(12, 50);
         logArea.setEditable(false);
-        logArea.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        Ui.mono(logArea);
         JScrollPane scrollPane = new JScrollPane(logArea);
-        scrollPane.setBorder(new TitledBorder("Log"));
 
         // Bottom panel with buttons and status
-        JPanel bottomPanel = new JPanel(new BorderLayout(10, 10));
+        JPanel bottomPanel = new JPanel(Ui.border(10, 10));
         
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JPanel buttonPanel = new JPanel(Ui.row(FlowLayout.RIGHT));
         
         decryptButton = new JButton("Decrypt File");
-        decryptButton.setFont(new Font("Arial", Font.BOLD, 14));
         decryptButton.addActionListener(e -> decryptFile());
 
         installGPGButton = new JButton("Install/Update GPG");
-        installGPGButton.setFont(new Font("Arial", Font.BOLD, 12));
         installGPGButton.addActionListener(e -> showInstallDialog());
         buttonPanel.add(installGPGButton);
 
@@ -166,10 +162,10 @@ public class GPGDecryptor extends JFrame {
         buttonPanel.add(clearButton);
 
         statusLabel = new JLabel("Ready");
-        statusLabel.setBorder(new EmptyBorder(5, 5, 5, 5));
+        statusLabel.setBorder(Ui.pad(2, 0, 2, 0));
         
         gpgVersionLabel = new JLabel("GPG Version: Checking...");
-        gpgVersionLabel.setBorder(new EmptyBorder(5, 5, 5, 5));
+        gpgVersionLabel.setBorder(Ui.pad(2, 0, 2, 0));
         
         JPanel statusPanel = new JPanel(new BorderLayout());
         statusPanel.add(statusLabel, BorderLayout.WEST);
@@ -179,11 +175,10 @@ public class GPGDecryptor extends JFrame {
         bottomPanel.add(statusPanel, BorderLayout.SOUTH);
 
         // Decrypt keeps its original form; Encrypt/Sign/Verify/Keys share the log and status line below.
-        JPanel decryptTab = new JPanel(new BorderLayout(8, 8));
+        JPanel decryptTab = new JPanel(Ui.border(8, 8));
         decryptTab.add(filePanel, BorderLayout.NORTH);
-        JPanel decryptButtonRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        decryptButtonRow.add(decryptButton);
-        decryptTab.add(decryptButtonRow, BorderLayout.CENTER);
+        decryptTab.add(Ui.actions(decryptButton), BorderLayout.SOUTH);
+        decryptTab.setBorder(Ui.pad(10, 10, 10, 10));
 
         GpgPanels.Context ctx = new GpgPanels.Context(gpgOperations, this::log, statusLabel::setText);
         operationTabs = new JTabbedPane();
@@ -375,7 +370,7 @@ public class GPGDecryptor extends JFrame {
         
         JTextArea textArea = new JTextArea(instructions);
         textArea.setEditable(false);
-        textArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        Ui.mono(textArea);
         JOptionPane.showMessageDialog(dialogOwner(), new JScrollPane(textArea), 
             "Homebrew Installation", JOptionPane.INFORMATION_MESSAGE);
     }
@@ -395,7 +390,7 @@ public class GPGDecryptor extends JFrame {
         
         JTextArea textArea = new JTextArea(instructions);
         textArea.setEditable(false);
-        textArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        Ui.mono(textArea);
         JOptionPane.showMessageDialog(dialogOwner(), new JScrollPane(textArea), 
             "Package Manager Installation", JOptionPane.INFORMATION_MESSAGE);
     }
@@ -412,7 +407,7 @@ public class GPGDecryptor extends JFrame {
         
         JTextArea textArea = new JTextArea(instructions);
         textArea.setEditable(false);
-        textArea.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        Ui.mono(textArea);
         JOptionPane.showMessageDialog(dialogOwner(), new JScrollPane(textArea), 
             "Manual Installation", JOptionPane.INFORMATION_MESSAGE);
     }

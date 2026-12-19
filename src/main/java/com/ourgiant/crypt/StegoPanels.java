@@ -31,9 +31,6 @@ final class StegoPanels {
     static final String REVEAL = "Reveal Message";
     static final String ANALYZE = "Analyze Image";
 
-    private static final Color OK = new Color(46, 125, 50);
-    private static final Color WARN = new Color(230, 126, 34);
-    private static final Color BAD = new Color(198, 40, 40);
     private static final Color NEON = new Color(0x39ff14);
 
     private StegoPanels() {
@@ -59,19 +56,19 @@ final class StegoPanels {
         final KeyChooser key = new KeyChooser(true);
         final JProgressBar usage = new JProgressBar(0, 1000);
         final JButton hideButton = new JButton("Hide and Save as PNG…");
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
         private final Steganography stego;
         private BufferedImage cover;
         private boolean overloaded;
         private Timer flicker;
 
         HidePanel(Steganography stego) {
-            super(new BorderLayout(10, 10));
+            super(Ui.border(10, 10));
             this.stego = stego;
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            setBorder(Ui.pad(10, 10, 10, 10));
 
             messageArea.setLineWrap(true);
-            messageArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+            Ui.mono(messageArea);
             messageArea.putClientProperty("JTextField.placeholderText", "The message to hide");
             usage.setStringPainted(true);
             usage.setString("");
@@ -83,9 +80,9 @@ final class StegoPanels {
             f.fileRow("Image:", coverField, false, this::loadCover);
             f.row("", capacityLabel);
 
-            JPanel kindRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            JPanel kindRow = new JPanel(Ui.row(FlowLayout.LEFT, 0, 0));
             kindRow.add(textOption);
-            kindRow.add(Box.createHorizontalStrut(12));
+            kindRow.add(Ui.hgap(12));
             kindRow.add(fileOption);
             Form m = new Form("2. Message");
             m.row("Hide:", kindRow);
@@ -106,19 +103,17 @@ final class StegoPanels {
             JPanel previewBox = new JPanel(new BorderLayout());
             previewBox.setBorder(new TitledBorder("Preview"));
             previewBox.add(preview, BorderLayout.CENTER);
-            previewBox.setPreferredSize(new Dimension(300, 240));
+            previewBox.setPreferredSize(Ui.size(300, 240));
 
-            JPanel center = new JPanel(new BorderLayout(10, 10));
+            JPanel center = new JPanel(Ui.border(10, 10));
             center.add(left, BorderLayout.CENTER);
             center.add(previewBox, BorderLayout.EAST);
 
-            JLabel note = new JLabel("<html>Share the PNG file as-is. Saving it as JPEG, editing it, or sending it through "
+            JTextArea note = Ui.note("Share the PNG file as-is. Saving it as JPEG, editing it, or sending it through "
                     + "apps that compress images erases the message. Hiding protects the content with encryption; "
-                    + "it doesn't make the image undetectable to specialised analysis.</html>");
-            note.setForeground(UIManager.getColor("Label.disabledForeground"));
-            JPanel bottom = new JPanel(new BorderLayout(6, 6));
-            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-            buttons.add(hideButton);
+                    + "it doesn't make the image undetectable to specialised analysis.");
+            JPanel bottom = new JPanel(Ui.border(6, 6));
+            JPanel buttons = Ui.actions(hideButton);
             bottom.add(status, BorderLayout.CENTER);
             bottom.add(buttons, BorderLayout.EAST);
             bottom.add(note, BorderLayout.SOUTH);
@@ -181,7 +176,7 @@ final class StegoPanels {
             long size = payloadSize();
             boolean over = size > cap;
             usage.setValue(cap == 0 ? 1000 : (int) Math.min(1000, size * 1000 / cap));
-            usage.setForeground(over ? BAD : null);
+            usage.setForeground(over ? Ui.bad() : null);
             if (over && CourierMode.isOn()) {
                 usage.setString("⚠ DATA OVERLOAD: " + formatSize(size) + " won't fit in " + formatSize(cap)
                         + (size <= 2 * cap ? ". Not even with a memory doubler." : "."));
@@ -202,10 +197,10 @@ final class StegoPanels {
             int[] ticks = {0};
             flicker = new Timer(90, e -> {
                 ticks[0]++;
-                usage.setForeground(ticks[0] % 2 == 0 ? BAD : NEON);
+                usage.setForeground(ticks[0] % 2 == 0 ? Ui.bad() : NEON);
                 if (ticks[0] >= 12) {
                     ((Timer) e.getSource()).stop();
-                    usage.setForeground(overloaded ? BAD : null);
+                    usage.setForeground(overloaded ? Ui.bad() : null);
                 }
             });
             flicker.start();
@@ -257,7 +252,7 @@ final class StegoPanels {
                         k.clear();
                     }
                 }, out -> {
-                    status.setForeground(OK);
+                    status.setForeground(Ui.good());
                     status.setText("✔ Hidden " + formatSize(payload.data().length) + " in " + target.getFileName()
                             + (k.images() ? " (three-image key)" : ""));
                     SessionHistory.global().record(HIDE,
@@ -304,7 +299,7 @@ final class StegoPanels {
         final JPasswordField password = new JPasswordField();
         final JPasswordField repeat = new JPasswordField();
         final JTextField[] frames = {new JTextField(), new JTextField(), new JTextField()};
-        private final JPanel choice = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        private final JPanel choice = new JPanel(Ui.row(FlowLayout.LEFT, 0, 0));
         private final JPanel cards = new JPanel();
         private final Form passwordForm = new Form(null);
         private final Form imagesForm = new Form(null);
@@ -313,7 +308,7 @@ final class StegoPanels {
         private String prefix = "";
 
         KeyChooser(boolean confirm) {
-            super(new BorderLayout(0, 4));
+            super(Ui.border(0, 4));
             this.confirm = confirm;
             setBorder(border);
 
@@ -322,9 +317,9 @@ final class StegoPanels {
             g.add(imagesOption);
             choice.add(new JLabel("Key:  "));
             choice.add(passwordOption);
-            choice.add(Box.createHorizontalStrut(12));
+            choice.add(Ui.hgap(12));
             choice.add(imagesOption);
-            choice.setBorder(BorderFactory.createEmptyBorder(2, 5, 2, 5));
+            choice.setBorder(Ui.pad(2, 5, 2, 5));
 
             passwordForm.row("Password:", password);
             if (confirm) {
@@ -334,9 +329,8 @@ final class StegoPanels {
             for (int i = 0; i < frames.length; i++) {
                 img.fileRow("Image " + (i + 1) + ":", frames[i], false, () -> { });
             }
-            JLabel note = new JLabel("<html>Anyone with these same three files can " + (confirm ? "reveal the message" : "rebuild the key")
-                    + ". Keep them private and unchanged; a re-saved JPEG is a different image. Any order works.</html>");
-            note.setForeground(UIManager.getColor("Label.disabledForeground"));
+            JTextArea note = Ui.note("Anyone with these same three files can " + (confirm ? "reveal the message" : "rebuild the key")
+                    + ". Keep them private and unchanged; a re-saved JPEG is a different image. Any order works.");
             img.row("", note);
             cards.setLayout(new BoxLayout(cards, BoxLayout.Y_AXIS));
             cards.add(passwordForm);
@@ -348,6 +342,11 @@ final class StegoPanels {
             imagesOption.addActionListener(e -> refresh());
             CourierMode.addListener(() -> SwingUtilities.invokeLater(this::refresh));
             refresh();
+        }
+
+        @Override
+        public Dimension getMaximumSize() {
+            return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
         }
 
         void setTitle(String prefix) {
@@ -458,7 +457,7 @@ final class StegoPanels {
         final JTextField imageField = new JTextField();
         final KeyChooser key = new KeyChooser(false);
         final JButton revealButton = new JButton("Reveal");
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
         final JTextArea resultArea = new JTextArea(8, 40);
         final JButton saveFileButton = new JButton("Save File…");
         final ImagePreview preview = new ImagePreview("No image yet");
@@ -466,31 +465,26 @@ final class StegoPanels {
         private Payload revealed;
 
         RevealPanel(Steganography stego) {
-            super(new BorderLayout(10, 10));
+            super(Ui.border(10, 10));
             this.stego = stego;
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            setBorder(Ui.pad(10, 10, 10, 10));
 
             Form f = new Form("Image");
             f.fileRow("Image:", imageField, false, this::loadPreview);
-            JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-            actions.add(revealButton);
-            Form go = new Form(null);
-            go.row("", actions);
-            go.row("", status);
             JPanel form = new JPanel();
             form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-            for (JComponent c : new JComponent[]{f, key, go}) {
+            for (JComponent c : new JComponent[]{f, key}) {
                 c.setAlignmentX(LEFT_ALIGNMENT);
                 form.add(c);
             }
 
             resultArea.setEditable(false);
             resultArea.setLineWrap(true);
-            resultArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-            JPanel result = new JPanel(new BorderLayout(6, 6));
+            Ui.mono(resultArea);
+            JPanel result = new JPanel(Ui.border(6, 6));
             result.setBorder(new TitledBorder("Hidden message"));
             result.add(new JScrollPane(resultArea), BorderLayout.CENTER);
-            JPanel fileRow = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            JPanel fileRow = new JPanel(Ui.row(FlowLayout.RIGHT));
             fileRow.add(saveFileButton);
             result.add(fileRow, BorderLayout.SOUTH);
             saveFileButton.setVisible(false);
@@ -498,13 +492,14 @@ final class StegoPanels {
             JPanel previewBox = new JPanel(new BorderLayout());
             previewBox.setBorder(new TitledBorder("Preview"));
             previewBox.add(preview, BorderLayout.CENTER);
-            previewBox.setPreferredSize(new Dimension(300, 200));
+            previewBox.setPreferredSize(Ui.size(300, 200));
 
-            JPanel top = new JPanel(new BorderLayout(10, 10));
+            JPanel top = new JPanel(Ui.border(10, 10));
             top.add(form, BorderLayout.CENTER);
             top.add(previewBox, BorderLayout.EAST);
             add(top, BorderLayout.NORTH);
             add(result, BorderLayout.CENTER);
+            add(statusRow(status, revealButton), BorderLayout.SOUTH);
 
             revealButton.addActionListener(e -> reveal());
             key.password.addActionListener(e -> reveal());
@@ -555,7 +550,7 @@ final class StegoPanels {
                     try {
                         revealed = get();
                         MagicWord.right();
-                        status.setForeground(OK);
+                        status.setForeground(Ui.good());
                         if (revealed.isText()) {
                             status.setText("✔ Found a hidden message (" + revealed.text().length() + " characters)");
                             resultArea.setText(revealed.text());
@@ -580,7 +575,7 @@ final class StegoPanels {
                         if (notFound) {
                             MagicWord.wrong(RevealPanel.this);
                         }
-                        status.setForeground(notFound ? WARN : BAD);
+                        status.setForeground(notFound ? Ui.warn() : Ui.bad());
                         status.setText(notFound && k.images() ? "? No hidden message found in this image for those three key images"
                                 : (notFound ? "? " : "✘ ") + c.getMessage());
                     } catch (InterruptedException e) {
@@ -611,7 +606,7 @@ final class StegoPanels {
             }
             try {
                 Files.write(target, revealed.data());
-                status.setForeground(OK);
+                status.setForeground(Ui.good());
                 status.setText("✔ Saved " + target.getFileName());
             } catch (IOException e) {
                 message(this, "Couldn't save: " + e.getMessage());
@@ -624,33 +619,30 @@ final class StegoPanels {
     static final class AnalyzePanel extends JPanel {
         final JTextField imageField = new JTextField();
         final JButton analyzeButton = new JButton("Analyze");
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
         final ImagePreview original = new ImagePreview("Original");
         final ImagePreview plane = new ImagePreview("Lowest-bit plane");
         final JTextArea report = new JTextArea(9, 40);
 
         AnalyzePanel() {
-            super(new BorderLayout(10, 10));
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            super(Ui.border(10, 10));
+            setBorder(Ui.pad(10, 10, 10, 10));
             Form f = new Form("Image");
             f.fileRow("Image:", imageField, false, this::analyze);
-            JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-            actions.add(analyzeButton);
-            f.row("", actions);
-            f.row("", status);
 
-            JPanel images = new JPanel(new GridLayout(1, 2, 10, 10));
+            JPanel images = new JPanel(Ui.grid(1, 2, 10, 10));
             images.add(titled("Original", original));
             images.add(titled("Lowest bit of each colour", plane));
 
             report.setEditable(false);
-            report.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-            JPanel center = new JPanel(new BorderLayout(10, 10));
+            Ui.mono(report);
+            JPanel center = new JPanel(Ui.border(10, 10));
             center.add(images, BorderLayout.CENTER);
             center.add(titled("Statistics", new JScrollPane(report)), BorderLayout.SOUTH);
 
             add(f, BorderLayout.NORTH);
             add(center, BorderLayout.CENTER);
+            add(statusRow(status, analyzeButton), BorderLayout.SOUTH);
             analyzeButton.addActionListener(e -> analyze());
         }
 
@@ -672,7 +664,7 @@ final class StegoPanels {
                 report.setText(format(r.report()));
                 report.setCaretPosition(0);
                 double p = r.report().maxProbability();
-                status.setForeground(p > 0.9 ? BAD : p > 0.5 ? WARN : OK);
+                status.setForeground(p > 0.9 ? Ui.bad() : p > 0.5 ? Ui.warn() : Ui.good());
                 status.setText(p > 0.9 ? "✘ Strong sign of LSB-hidden data"
                         : p > 0.5 ? "⚠ Some sign of LSB-hidden data"
                         : "✔ No obvious sign of LSB-hidden data (small or scattered payloads can still be present)");
@@ -721,7 +713,7 @@ final class StegoPanels {
 
         ImagePreview(String emptyText) {
             this.emptyText = emptyText;
-            setPreferredSize(new Dimension(280, 180));
+            setPreferredSize(Ui.size(280, 180));
         }
 
         void setImage(BufferedImage img, boolean pixelated) {
@@ -735,7 +727,10 @@ final class StegoPanels {
             Graphics2D g2 = (Graphics2D) g.create();
             try {
                 if (image == null) {
-                    g2.setColor(UIManager.getColor("Label.disabledForeground"));
+                    g2.setColor(UIManager.getColor("Component.borderColor"));
+                    g2.setStroke(new BasicStroke(Ui.px(1)));
+                    g2.drawRect(0, 0, getWidth() - Ui.px(1), getHeight() - Ui.px(1));
+                    g2.setColor(Ui.secondary());
                     FontMetrics fm = g2.getFontMetrics();
                     g2.drawString(emptyText, (getWidth() - fm.stringWidth(emptyText)) / 2, getHeight() / 2);
                     return;
@@ -753,7 +748,7 @@ final class StegoPanels {
         }
     }
 
-    private static <T> void run(Component parent, JButton button, JLabel status, String busy, Callable<T> task, Consumer<T> after) {
+    private static <T> void run(Component parent, JButton button, JTextArea status, String busy, Callable<T> task, Consumer<T> after) {
         button.setEnabled(false);
         status.setForeground(UIManager.getColor("Label.foreground"));
         status.setText(busy);
@@ -769,7 +764,7 @@ final class StegoPanels {
                 try {
                     after.accept(get());
                 } catch (ExecutionException e) {
-                    status.setForeground(BAD);
+                    status.setForeground(Ui.bad());
                     status.setText("✘ " + e.getCause().getMessage());
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -796,6 +791,13 @@ final class StegoPanels {
         };
     }
 
+    private static JPanel statusRow(JTextArea status, JButton main) {
+        JPanel p = new JPanel(Ui.border(10, 0));
+        p.add(status, BorderLayout.CENTER);
+        p.add(Ui.actions(main), BorderLayout.EAST);
+        return p;
+    }
+
     private static JPanel titled(String title, JComponent c) {
         JPanel p = new JPanel(new BorderLayout());
         p.setBorder(new TitledBorder(title));
@@ -810,6 +812,13 @@ final class StegoPanels {
     /** A titled label | field | Browse grid. */
     private static final class Form extends JPanel {
         private int row;
+        private boolean grows;
+
+        /** In a column of forms, only one with a text area takes the spare height. */
+        @Override
+        public Dimension getMaximumSize() {
+            return new Dimension(Integer.MAX_VALUE, grows ? Integer.MAX_VALUE : getPreferredSize().height);
+        }
 
         Form(String title) {
             super(new GridBagLayout());
@@ -820,7 +829,7 @@ final class StegoPanels {
 
         void row(String label, JComponent field) {
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(3, 5, 3, 5);
+            c.insets = Ui.insets(3, 5, 3, 5);
             c.gridy = row++;
             c.anchor = GridBagConstraints.WEST;
             add(new JLabel(label), c);
@@ -832,8 +841,9 @@ final class StegoPanels {
         }
 
         void wide(JComponent field) {
+            grows = true;
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(3, 5, 3, 5);
+            c.insets = Ui.insets(3, 5, 3, 5);
             c.gridy = row++;
             c.gridx = 1;
             c.gridwidth = 2;
@@ -845,7 +855,7 @@ final class StegoPanels {
 
         void fileRow(String label, JTextField field, boolean save, Runnable onChosen) {
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(3, 5, 3, 5);
+            c.insets = Ui.insets(3, 5, 3, 5);
             c.gridy = row++;
             c.anchor = GridBagConstraints.WEST;
             add(new JLabel(label), c);

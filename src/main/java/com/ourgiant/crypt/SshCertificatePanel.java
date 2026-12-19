@@ -40,13 +40,13 @@ final class SshCertificatePanel extends JPanel {
     final JTextArea subjectArea = SshPanels.mono(6);
     final JRadioButton userCert = new JRadioButton("User", true);
     final JRadioButton hostCert = new JRadioButton("Host");
-    final JTextField keyIdField = new JTextField(22);
-    final JTextField principalsField = new JTextField(22);
+    final JTextField keyIdField = new JTextField(18);
+    final JTextField principalsField = new JTextField(18);
     final JTextField validityField = new JTextField("+52w", 18);
-    final JLabel validityPreview = new JLabel(" ");
+    final JLabel validityPreview = Ui.hint(" ");
     final JTextField serialField = new JTextField("0", 10);
-    final JTextField forceCommandField = new JTextField(24);
-    final JTextField sourceAddressField = new JTextField(24);
+    final JTextField forceCommandField = new JTextField(16);
+    final JTextField sourceAddressField = new JTextField(16);
     final Map<String, JCheckBox> extensionBoxes = new LinkedHashMap<>();
     final JTextArea certArea = SshPanels.mono(4);
     final JTextArea howToArea = SshPanels.mono(6);
@@ -55,24 +55,24 @@ final class SshCertificatePanel extends JPanel {
     final JButton signButton = new JButton("Sign");
     final JButton saveButton = new JButton("Save Certificate…");
     final JButton inspectButton = new JButton("Open in Inspector");
-    final JLabel status = new JLabel(" ");
+    final JTextArea status = Ui.status();
 
     private String subjectFileHint = "id_ed25519.pub";
 
     SshCertificatePanel(Consumer<String> openInInspector) {
-        super(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        super(Ui.border(8, 8));
+        setBorder(Ui.pad(10, 10, 10, 10));
         caArea.setLineWrap(false);
         subjectArea.setLineWrap(false);
         caArea.putClientProperty("JTextField.placeholderText", "The CA's OpenSSH private key (make one in Key Generator)");
         subjectArea.putClientProperty("JTextField.placeholderText", "The user's or host's public key (.pub) to sign");
-        principalsField.putClientProperty("JTextField.placeholderText", "Comma-separated user names (or host names); empty: any");
+        principalsField.putClientProperty("JTextField.placeholderText", "User or host names; empty: any");
         keyIdField.putClientProperty("JTextField.placeholderText", "Shown in server logs, e.g. alice@laptop");
         validityField.setToolTipText("+52w · -5m:+1d · 20260101:20270101 · YYYYMMDDHHMM[SS][Z] · always:forever");
-        forceCommandField.putClientProperty("JTextField.placeholderText", "Optional: the only command this certificate may run");
+        forceCommandField.putClientProperty("JTextField.placeholderText", "Optional: only allow this command");
         sourceAddressField.putClientProperty("JTextField.placeholderText", "Optional: e.g. 10.0.0.0/8,192.168.1.10");
         commandField.setEditable(false);
-        commandField.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(commandField);
         howToArea.setEditable(false);
         howToArea.setWrapStyleWord(true);
         certArea.setEditable(false);
@@ -83,26 +83,25 @@ final class SshCertificatePanel extends JPanel {
         JButton openCa = new JButton("Open…");
         JButton openSubject = new JButton("Open…");
         JPanel caBox = SshPanels.titled("CA private key", caArea);
-        JPanel caSouth = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel caSouth = new JPanel(Ui.row(FlowLayout.LEFT, 6, 0));
         caSouth.add(new JLabel("Passphrase:"));
         caSouth.add(caPass);
         caSouth.add(openCa);
         caBox.add(caSouth, BorderLayout.SOUTH);
         JPanel subjectBox = SshPanels.titled("Public key to sign", subjectArea);
-        JPanel subjectSouth = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        JPanel subjectSouth = new JPanel(Ui.row(FlowLayout.RIGHT, 6, 0));
         subjectSouth.add(openSubject);
         subjectBox.add(subjectSouth, BorderLayout.SOUTH);
-        JPanel keys = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel keys = new JPanel(Ui.grid(1, 2, 10, 0));
         keys.add(caBox);
         keys.add(subjectBox);
 
-        JPanel typeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel typeRow = new JPanel(Ui.row(FlowLayout.LEFT, 6, 0));
         typeRow.add(userCert);
         typeRow.add(hostCert);
-        JPanel validityRow = new JPanel(new BorderLayout(0, 2));
+        JPanel validityRow = new JPanel(Ui.border(0, 2));
         validityRow.add(validityField, BorderLayout.NORTH);
         validityRow.add(validityPreview, BorderLayout.SOUTH);
-        validityPreview.setForeground(UIManager.getColor("Label.disabledForeground"));
         SshPanels.Form f = new SshPanels.Form("Certificate");
         f.row("Type:", typeRow);
         f.row("Key ID:", keyIdField);
@@ -110,7 +109,7 @@ final class SshCertificatePanel extends JPanel {
         f.row("Valid:", validityRow);
         f.row("Serial:", serialField);
 
-        JPanel extRow = new JPanel(new GridLayout(0, 2, 6, 0));
+        JPanel extRow = new JPanel(Ui.grid(0, 2, 6, 0));
         for (String e : EXTENSIONS) {
             JCheckBox box = new JCheckBox(e, SshCertificates.DEFAULT_USER_EXTENSIONS.contains(e));
             extensionBoxes.put(e, box);
@@ -119,19 +118,19 @@ final class SshCertificatePanel extends JPanel {
         SshPanels.Form u = new SshPanels.Form("User certificate restrictions");
         u.row("force-command:", forceCommandField);
         u.row("source-address:", sourceAddressField);
-        u.row("Allow:", extRow);
+        u.wide(extRow);
 
-        JPanel forms = new JPanel(new BorderLayout(10, 0));
+        JPanel forms = new JPanel(Ui.border(10, 0));
         forms.add(f, BorderLayout.WEST);
         forms.add(u, BorderLayout.CENTER);
 
         outputs.addTab("Certificate", new JScrollPane(certArea));
         outputs.addTab("How to Use", new JScrollPane(howToArea));
 
-        JPanel center = new JPanel(new BorderLayout(0, 6));
+        JPanel center = new JPanel(Ui.border(0, 6));
         center.add(forms, BorderLayout.NORTH);
         center.add(outputs, BorderLayout.CENTER);
-        JPanel cmd = new JPanel(new BorderLayout(6, 0));
+        JPanel cmd = new JPanel(Ui.border(6, 0));
         cmd.add(new JLabel("Same as:"), BorderLayout.WEST);
         cmd.add(commandField, BorderLayout.CENTER);
         center.add(cmd, BorderLayout.SOUTH);
@@ -140,14 +139,10 @@ final class SshCertificatePanel extends JPanel {
         split.setResizeWeight(0.3);
 
         JButton copy = new JButton("Copy Shown");
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        buttons.add(signButton);
-        buttons.add(copy);
-        buttons.add(saveButton);
-        buttons.add(inspectButton);
+        JPanel buttons = Ui.actions(signButton, inspectButton, saveButton, copy);
         saveButton.setEnabled(false);
         inspectButton.setEnabled(false);
-        JPanel south = new JPanel(new BorderLayout(6, 6));
+        JPanel south = new JPanel(Ui.border(6, 6));
         south.add(status, BorderLayout.CENTER);
         south.add(buttons, BorderLayout.EAST);
 

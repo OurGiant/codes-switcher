@@ -24,7 +24,7 @@ final class WoprDialog extends JDialog {
     private static final Color BACK = Color.BLACK;
     private static final Color TEXT = new Color(0x4dd8ff);
     private static final Color DIM = new Color(0x2a7d99);
-    private static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 14);
+    private static final Font MONO = Ui.monoFont(Font.PLAIN, 14);
     private static final String SCRAMBLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int MAX_LOCK_CHARS = 32;
 
@@ -73,21 +73,22 @@ final class WoprDialog extends JDialog {
         greeting.setEditable(false);
         greeting.setFocusable(false);
         style(greeting);
-        greeting.setFont(MONO.deriveFont(Font.BOLD, 16f));
+        greeting.setFont(Ui.monoFont(Font.BOLD, 16));
 
         style(password);
         password.setCaretColor(TEXT);
         password.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(DIM),
-                BorderFactory.createEmptyBorder(4, 6, 4, 6)));
+                Ui.pad(4, 6, 4, 6)));
         style(show);
-        code.setFont(MONO.deriveFont(Font.BOLD, 26f));
+        code.setFont(Ui.monoFont(Font.BOLD, 26));
         code.setForeground(TEXT);
         code.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(DIM),
-                BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+                Ui.pad(8, 8, 8, 8)));
         style(rating);
-        rating.setFont(MONO.deriveFont(Font.BOLD, 16f));
+        rating.setFont(Ui.monoFont(Font.BOLD, 16));
         meter.setStringPainted(false);
-        meter.setPreferredSize(new Dimension(200, 12));
+        meter.setBackground(new Color(16, 40, 50)); // the theme's own track is glaring on black
+        meter.setPreferredSize(Ui.size(200, 12));
         style(guesses);
         style(warnings);
         warnings.setVerticalAlignment(SwingConstants.TOP);
@@ -101,7 +102,7 @@ final class WoprDialog extends JDialog {
         grid.setOpaque(false);
         GridBagConstraints c = new GridBagConstraints();
         c.anchor = GridBagConstraints.WEST;
-        c.insets = new Insets(2, 0, 2, 16);
+        c.insets = Ui.insets(2, 0, 2, 16);
         for (int i = 0; i < times.length; i++) {
             c.gridy = i;
             c.gridx = 0;
@@ -117,26 +118,31 @@ final class WoprDialog extends JDialog {
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         body.setBackground(BACK);
-        body.setBorder(BorderFactory.createEmptyBorder(16, 18, 12, 18));
+        body.setBorder(Ui.pad(16, 18, 12, 18));
         for (JComponent comp : new JComponent[]{greeting, gap(), entry, gap(), code, gap(), rating, meter, guesses, gap(),
                 dim("TIME TO CRACK (AVERAGE):"), grid, gap(), warnings}) {
             comp.setAlignmentX(LEFT_ALIGNMENT);
             body.add(comp);
         }
-        code.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
-        meter.setMaximumSize(new Dimension(Integer.MAX_VALUE, 12));
-        JLabel note = dim("<html>Nothing typed here is saved, logged or sent anywhere. "
-                + "Estimates assume the attacker tries common passwords and patterns first.</html>");
-        note.setBorder(BorderFactory.createEmptyBorder(8, 18, 10, 18));
+        code.setMaximumSize(new Dimension(Integer.MAX_VALUE, Ui.px(56)));
+        meter.setMaximumSize(new Dimension(Integer.MAX_VALUE, Ui.px(12)));
+        JTextArea note = Ui.note("Nothing typed here is saved, logged or sent anywhere. "
+                + "Estimates assume the attacker tries common passwords and patterns first.");
+        note.setFont(Ui.monoFont(Font.PLAIN, 13));
+        note.setForeground(DIM);
+        JPanel noteRow = new JPanel(new BorderLayout());
+        noteRow.setOpaque(false);
+        noteRow.setBorder(Ui.pad(8, 18, 10, 18));
+        noteRow.add(note);
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(BACK);
         JPanel top = new JPanel(new BorderLayout()); // keeps the rows at their natural height
         top.setBackground(BACK);
         top.add(body, BorderLayout.NORTH);
         root.add(top, BorderLayout.CENTER);
-        root.add(note, BorderLayout.SOUTH);
+        root.add(noteRow, BorderLayout.SOUTH);
         setContentPane(root);
-        setSize(760, 660);
+        setSize(Ui.size(760, 660));
 
         typing = new Timer(35, null);
         int[] n = {0};
@@ -188,7 +194,7 @@ final class WoprDialog extends JDialog {
             for (int i = 0; i < times.length; i++) {
                 times[i].setText(empty ? "—" : r.crackTimes().get(i).display());
             }
-            StringBuilder w = new StringBuilder("<html><div style='width:640px'>");
+            StringBuilder w = new StringBuilder("<html><div style='width:" + Ui.px(540) + "px'>");
             if (!empty && new String(pw).equalsIgnoreCase("joshua")) {
                 w.append("<b>BACKDOOR FOUND.</b> A strange game: the only winning move is not to use it.<br><br>");
             }
@@ -269,12 +275,12 @@ final class WoprDialog extends JDialog {
     }
 
     private static JPanel row() {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel p = new JPanel(Ui.row(FlowLayout.LEFT, 8, 0));
         p.setOpaque(false);
         return p;
     }
 
     private static JComponent gap() {
-        return (JComponent) Box.createVerticalStrut(12);
+        return (JComponent) Ui.vgap(12);
     }
 }

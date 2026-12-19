@@ -21,7 +21,7 @@ public class JwtBuilderPanel extends JPanel {
     private final JTextArea payloadArea = mono(8);
     private final JTextField secretField = new JTextField(30);
     private final JTextArea privateKeyArea = mono(5);
-    private final CardLayout keyCards = new CardLayout();
+    private final CardLayout keyCards = new Ui.FittingCards();
     private final JPanel keyPanel = new JPanel(keyCards);
     private final JTextArea tokenArea = mono(4);
 
@@ -29,18 +29,18 @@ public class JwtBuilderPanel extends JPanel {
      * @param openInVerifier receives the token and, for HMAC tokens, the secret (else null)
      */
     public JwtBuilderPanel(BiConsumer<String, String> openInVerifier) {
-        super(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        super(Ui.border(8, 8));
+        setBorder(Ui.pad(10, 10, 10, 10));
 
         headerArea.setText(HEADER_TEMPLATE);
         payloadArea.setText(PAYLOAD_TEMPLATE);
         tokenArea.setEditable(false);
         tokenArea.setLineWrap(true);
 
-        JPanel algRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel algRow = new JPanel(Ui.row(FlowLayout.LEFT));
         algRow.add(new JLabel("Algorithm:"));
         algRow.add(algorithmBox);
-        algRow.add(new JLabel("  (\"alg\" in the header is set from this; \"none\" is never produced)"));
+        algRow.add(Ui.hint("\"alg\" in the header is set from this; \"none\" is never produced"));
 
         JPanel json = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
@@ -53,7 +53,7 @@ public class JwtBuilderPanel extends JPanel {
         JButton addIat = new JButton("Set iat = now");
         JButton addExp = new JButton("Set iat + exp (1 hour)");
         JPanel payloadBox = titled("Payload (JSON claims)", new JScrollPane(payloadArea));
-        JPanel claimButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        JPanel claimButtons = new JPanel(Ui.row(FlowLayout.LEFT, 4, 0));
         claimButtons.add(addIat);
         claimButtons.add(addExp);
         payloadBox.add(claimButtons, BorderLayout.SOUTH);
@@ -70,7 +70,7 @@ public class JwtBuilderPanel extends JPanel {
         keyPanel.add(pem, "key");
         JPanel keyBox = titled("Signing Key", keyPanel);
 
-        JPanel top = new JPanel(new BorderLayout(4, 4));
+        JPanel top = new JPanel(Ui.border(4, 4));
         top.add(algRow, BorderLayout.NORTH);
         top.add(json, BorderLayout.CENTER);
         top.add(keyBox, BorderLayout.SOUTH);
@@ -78,10 +78,7 @@ public class JwtBuilderPanel extends JPanel {
         JButton sign = new JButton("Create Token");
         JButton copy = new JButton("Copy");
         JButton verify = new JButton("Open in Verifier");
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.add(sign);
-        buttons.add(copy);
-        buttons.add(verify);
+        JPanel buttons = Ui.actions(sign, verify, copy);
         JPanel bottom = titled("Token", new JScrollPane(tokenArea));
         bottom.add(buttons, BorderLayout.SOUTH);
 
@@ -148,19 +145,19 @@ public class JwtBuilderPanel extends JPanel {
 
     private static JTextArea mono(int rows) {
         JTextArea a = new JTextArea(rows, 60);
-        a.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(a);
         return a;
     }
 
     private static JPanel titled(String title, Component inner) {
-        JPanel p = new JPanel(new BorderLayout());
+        JPanel p = new JPanel(Ui.border(0, 6));
         p.setBorder(new TitledBorder(title));
         p.add(inner, BorderLayout.CENTER);
         return p;
     }
 
     private static JPanel labeled(String label, JComponent field) {
-        JPanel p = new JPanel(new BorderLayout(4, 4));
+        JPanel p = new JPanel(Ui.border(4, 4));
         p.add(new JLabel(label), BorderLayout.NORTH);
         p.add(field, BorderLayout.CENTER);
         return p;

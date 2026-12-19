@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import javax.swing.border.MatteBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -31,7 +30,11 @@ import java.util.Set;
 public class MainWindow extends JFrame implements ScreenHost {
     private static final Logger log = LoggerFactory.getLogger(MainWindow.class);
 
-    private static final int DEFAULT_SIDEBAR_WIDTH = 210;
+    // All for a 1x display; scaled where they're used.
+    private static final Dimension DEFAULT_SIZE = new Dimension(1280, 840);
+    private static final Dimension MIN_SIZE = new Dimension(1130, 720);
+    private static final int DEFAULT_SIDEBAR_WIDTH = 230;
+    private static final int MIN_SIDEBAR_WIDTH = 190;
 
     /** A sidebar group heading; not selectable. */
     private record Header(String name) {
@@ -47,9 +50,17 @@ public class MainWindow extends JFrame implements ScreenHost {
     private final CardLayout cards = new CardLayout();
     private final JPanel cardPanel = new JPanel(cards);
     private final DefaultListModel<Object> navModel = new DefaultListModel<>();
-    private final JList<Object> navList = new JList<>(navModel);
+    private final JList<Object> navList = new JList<>(navModel) {
+        @Override
+        public void updateUI() {
+            super.updateUI();
+            // The current tool stays clearly marked in every theme, even while the list isn't focused.
+            setSelectionBackground(Ui.navSelectionBackground());
+            setSelectionForeground(Ui.navSelectionForeground());
+        }
+    };
     private final JTextField filterField = new JTextField();
-    private final JLabel groupLabel = new JLabel(" ");
+    private final JLabel groupLabel = Ui.hint(" ");
     private final JLabel titleLabel = new JLabel(" ");
     private final JButton popOutButton = new JButton("Open in New Window");
     private final JPanel footerHolder = new JPanel(new BorderLayout());
@@ -66,7 +77,7 @@ public class MainWindow extends JFrame implements ScreenHost {
         this.prefs = prefs;
         setTitle("Codes Switcher v" + AppVersion.get());
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        setMinimumSize(new Dimension(820, 560));
+        setMinimumSize(fit(MIN_SIZE, usableArea()));
         Image icon = AppLauncher.loadAppIcon();
         if (icon != null) {
             setIconImage(icon);
@@ -79,7 +90,7 @@ public class MainWindow extends JFrame implements ScreenHost {
         }
 
         split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, buildSidebar(), buildContentArea());
-        split.setDividerLocation(prefs.getSidebarWidth(DEFAULT_SIDEBAR_WIDTH));
+        split.setDividerLocation(savedSidebarWidth());
         split.setBorder(null);
         setContentPane(split);
         setJMenuBar(buildMenuBar());
@@ -181,7 +192,7 @@ public class MainWindow extends JFrame implements ScreenHost {
                 continue;
             }
             JComponent content = s.content();
-            content.setBorder(BorderFactory.createCompoundBorder(new EmptyBorder(0, 4, 4, 4), content.getBorder()));
+            content.setBorder(BorderFactory.createCompoundBorder(Ui.pad(0, 4, 4, 4), content.getBorder()));
             contents.put(s.title(), content);
             holder.add(content, BorderLayout.CENTER);
             TextEnhancements.installAll(content);
@@ -193,7 +204,7 @@ public class MainWindow extends JFrame implements ScreenHost {
         BorderLayout layout = (BorderLayout) footer.getLayout();
         Component logPane = layout.getLayoutComponent(BorderLayout.CENTER);
         if (logPane != null) {
-            logPane.setPreferredSize(new Dimension(100, 140));
+            logPane.setPreferredSize(Ui.size(100, 110));
         }
         JToggleButton toggle = new JToggleButton("Hide GPG Log", true);
         toggle.addActionListener(e -> {
@@ -203,10 +214,11 @@ public class MainWindow extends JFrame implements ScreenHost {
             toggle.setText(toggle.isSelected() ? "Hide GPG Log" : "Show GPG Log");
             footer.revalidate();
         });
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+        JPanel bar = new JPanel(Ui.row(FlowLayout.LEFT));
+        bar.setBorder(Ui.pad(0, 0, 6, 0));
         bar.add(toggle);
         JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.setBorder(new EmptyBorder(0, 8, 6, 8));
+        wrapper.setBorder(Ui.pad(0, 14, 6, 14));
         wrapper.add(bar, BorderLayout.NORTH);
         wrapper.add(footer, BorderLayout.CENTER);
         return wrapper;
@@ -265,6 +277,7 @@ public class MainWindow extends JFrame implements ScreenHost {
             }
         });
         navList.getSelectionModel().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        navList.putClientProperty("FlatLaf.style", "selectionArc: 8; selectionInsets: 0,6,0,6");
         navList.setCellRenderer(new NavRenderer());
         navList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && !syncingSelection && navList.getSelectedValue() instanceof Entry x) {
@@ -274,7 +287,7 @@ public class MainWindow extends JFrame implements ScreenHost {
         rebuildNav();
 
         JPanel top = new JPanel(new BorderLayout());
-        top.setBorder(new EmptyBorder(8, 8, 6, 8));
+        top.setBorder(Ui.pad(8, 8, 6, 8));
         top.add(filterField, BorderLayout.CENTER);
 
         JScrollPane scroll = new JScrollPane(navList);
@@ -282,7 +295,7 @@ public class MainWindow extends JFrame implements ScreenHost {
         JPanel sidebar = new JPanel(new BorderLayout());
         sidebar.add(top, BorderLayout.NORTH);
         sidebar.add(scroll, BorderLayout.CENTER);
-        sidebar.setMinimumSize(new Dimension(160, 0));
+        sidebar.setMinimumSize(Ui.size(MIN_SIDEBAR_WIDTH, 0));
         return sidebar;
     }
 
@@ -330,6 +343,9 @@ public class MainWindow extends JFrame implements ScreenHost {
             }
             if (i >= 0) {
                 navList.setSelectedIndex(i);
+                if (i > 0 && navModel.get(i - 1) instanceof Header) {
+                    navList.ensureIndexIsVisible(i - 1); // keep the group heading in view too
+                }
                 navList.ensureIndexIsVisible(i);
             }
         } finally {
@@ -342,15 +358,15 @@ public class MainWindow extends JFrame implements ScreenHost {
         public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
             if (value instanceof Header h) {
                 JLabel l = (JLabel) super.getListCellRendererComponent(list, h.name().toUpperCase(), index, false, false);
-                l.setFont(l.getFont().deriveFont(Font.BOLD, l.getFont().getSize2D() - 1f));
-                l.setForeground(UIManager.getColor("Label.disabledForeground"));
-                l.setBorder(new EmptyBorder(index == 0 ? 4 : 12, 10, 3, 8));
+                l.setFont(UIManager.getFont("small.font").deriveFont(Font.BOLD));
+                l.setForeground(Ui.navHeading());
+                l.setBorder(Ui.pad(index == 0 ? 4 : 12, 10, 3, 8));
                 return l;
             }
             Entry e = (Entry) value;
             String text = e.label() + (poppedOut.containsKey(e.title()) ? "  ↗" : "");
             JLabel l = (JLabel) super.getListCellRendererComponent(list, text, index, selected, focus);
-            l.setBorder(new EmptyBorder(4, 20, 4, 8));
+            l.setBorder(Ui.pad(4, 20, 4, 8));
             return l;
         }
     }
@@ -358,22 +374,21 @@ public class MainWindow extends JFrame implements ScreenHost {
     // ------------------------------------------------------------------ content area
 
     private JComponent buildContentArea() {
-        groupLabel.setFont(groupLabel.getFont().deriveFont(Font.BOLD, groupLabel.getFont().getSize2D() - 1f));
-        groupLabel.setForeground(UIManager.getColor("Label.disabledForeground"));
-        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, titleLabel.getFont().getSize2D() + 5f));
+        groupLabel.putClientProperty("FlatLaf.style", "font: bold $small.font");
+        titleLabel.putClientProperty("FlatLaf.styleClass", "h2");
         popOutButton.setToolTipText("Show this screen in its own window, e.g. to use two tools side by side");
         popOutButton.addActionListener(e -> togglePopOut(current));
 
-        JPanel titles = new JPanel(new GridLayout(2, 1));
+        JPanel titles = new JPanel(Ui.border(0, 2));
         titles.setOpaque(false);
-        titles.add(groupLabel);
-        titles.add(titleLabel);
+        titles.add(groupLabel, BorderLayout.NORTH);
+        titles.add(titleLabel, BorderLayout.CENTER);
         JPanel header = new JPanel(new BorderLayout());
         header.setBorder(BorderFactory.createCompoundBorder(
                 new MatteBorder(0, 0, 1, 0, UIManager.getColor("Separator.foreground")),
-                new EmptyBorder(8, 14, 8, 12)));
+                Ui.pad(8, 14, 8, 12)));
         header.add(titles, BorderLayout.CENTER);
-        JPanel headerButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 6));
+        JPanel headerButtons = new JPanel(Ui.row(FlowLayout.RIGHT, 0, 6));
         headerButtons.setOpaque(false);
         headerButtons.add(popOutButton);
         header.add(headerButtons, BorderLayout.EAST);
@@ -411,7 +426,8 @@ public class MainWindow extends JFrame implements ScreenHost {
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.setContentPane(new JPanel(new BorderLayout()));
         frame.getContentPane().add(content, BorderLayout.CENTER);
-        frame.setSize(Math.max(800, cardPanel.getWidth()), Math.max(600, cardPanel.getHeight() + 40));
+        frame.setSize(Math.max(Ui.px(860), cardPanel.getWidth()), Math.max(Ui.px(640), cardPanel.getHeight() + Ui.px(40)));
+        frame.setMinimumSize(fit(new Dimension(760, 560), usableArea()));
         frame.setLocationByPlatform(true);
         frame.addWindowListener(new WindowAdapter() {
             @Override
@@ -452,11 +468,11 @@ public class MainWindow extends JFrame implements ScreenHost {
         JButton back = new JButton("Bring Back Here");
         back.addActionListener(e -> togglePopOut(title));
         JLabel note = new JLabel("This screen is open in its own window.");
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 8));
+        JPanel row = new JPanel(Ui.row(FlowLayout.CENTER, 8, 8));
         row.add(show);
         row.add(back);
         JPanel box = new JPanel(new GridBagLayout());
-        JPanel inner = new JPanel(new BorderLayout(0, 6));
+        JPanel inner = new JPanel(Ui.border(0, 6));
         note.setHorizontalAlignment(SwingConstants.CENTER);
         inner.add(note, BorderLayout.NORTH);
         inner.add(row, BorderLayout.CENTER);
@@ -617,15 +633,34 @@ public class MainWindow extends JFrame implements ScreenHost {
 
     private void restoreBounds() {
         Rectangle saved = prefs.getWindowBounds();
-        if (saved != null && onScreen(saved)) {
+        // A size below the minimum was saved by a version that ignored display scaling; start over.
+        Dimension min = getMinimumSize();
+        if (saved != null && saved.width >= min.width && saved.height >= min.height && onScreen(saved)) {
             setBounds(saved);
         } else {
-            setSize(1100, 760);
+            setSize(fit(DEFAULT_SIZE, usableArea()));
             setLocationRelativeTo(null);
         }
         if (prefs.isMaximized()) {
             setExtendedState(getExtendedState() | MAXIMIZED_BOTH);
         }
+    }
+
+    private int savedSidebarWidth() {
+        int saved = prefs.getSidebarWidth(0);
+        return saved >= Ui.px(MIN_SIDEBAR_WIDTH) ? saved : Ui.px(DEFAULT_SIDEBAR_WIDTH);
+    }
+
+    /** {@code size} (for a 1x display) in this display's pixels, but no larger than {@code usable}. */
+    static Dimension fit(Dimension size, Rectangle usable) {
+        Dimension d = Ui.size(size.width, size.height);
+        return usable == null ? d : new Dimension(Math.min(d.width, usable.width), Math.min(d.height, usable.height));
+    }
+
+    /** The main screen without its panels and docks, or null without a display. */
+    private static Rectangle usableArea() {
+        return GraphicsEnvironment.isHeadless() ? null
+                : GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
     }
 
     /** True when a usable part of {@code r} is on some connected monitor (a monitor may have been unplugged). */
