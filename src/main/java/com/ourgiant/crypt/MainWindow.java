@@ -170,6 +170,7 @@ public class MainWindow extends JFrame implements ScreenHost {
                 yield s;
             }
             case CLASSIC -> ClassicCipherPanels.create();
+            case SSH -> SshPanels.create(this);
             case STEGO -> StegoPanels.create();
             case HISTORY -> List.of(new Screen("History", new HistoryPanel(SessionHistory.global(), this)));
         };

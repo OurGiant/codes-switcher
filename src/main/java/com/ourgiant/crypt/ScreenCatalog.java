@@ -12,7 +12,7 @@ import java.util.Optional;
 final class ScreenCatalog {
 
     /** Which tool class builds a screen. Each is created the first time one of its screens is opened. */
-    enum Provider { CODECS, CLASSIC, INSPECTOR, GPG, STEGO, HISTORY }
+    enum Provider { CODECS, CLASSIC, INSPECTOR, GPG, SSH, STEGO, HISTORY }
 
     /**
      * @param title    the tab title the screen has in its own window, used as its id
@@ -22,7 +22,8 @@ final class ScreenCatalog {
     record Entry(String title, String group, String label, Provider provider, List<String> aliases) {
     }
 
-    static final List<String> GROUPS = List.of("Encode / Decode", "Ciphers", "Classic Ciphers", "JWT", "Certificates", "GPG", "Steganography", "Session");
+    static final List<String> GROUPS = List.of("Encode / Decode", "Ciphers", "Classic Ciphers", "JWT", "Certificates", "GPG", "SSH", "Steganography",
+            "Session");
 
     static final List<Entry> ENTRIES = List.of(
             e("Text Codecs", "Encode / Decode", "Text Codecs", Provider.CODECS, "codecs", "encode", "decode", "base64", "hex", "url"),
@@ -46,6 +47,14 @@ final class ScreenCatalog {
             e("Sign", "GPG", "Sign", Provider.GPG, "gpg-sign"),
             e("Verify", "GPG", "Verify", Provider.GPG, "gpg-verify", "signature"),
             e("Keys", "GPG", "Keys", Provider.GPG, "gpg-keys", "keyring"),
+            e("SSH Key Generator", "SSH", "Key Generator", Provider.SSH, "ssh", "ssh-keygen", "ssh-key", "id_ed25519", "id_rsa"),
+            e("SSH Key Inspector", "SSH", "Key Inspector", Provider.SSH, "ssh-inspect", "ssh-fingerprint", "fingerprint",
+                    "authorized_keys", "known_hosts", "randomart", "ssh-cert"),
+            e("SSH Key Converter", "SSH", "Key Converter", Provider.SSH, "ssh-convert", "rfc4716", "ssh2", "ssh-passphrase",
+                    "known-hosts-line"),
+            e("SSH Certificate Signer", "SSH", "Sign Certificate", Provider.SSH, "ssh-ca", "ssh-sign", "certificate-authority",
+                    "trustedusercakeys"),
+            e("SSH Config", "SSH", "Config", Provider.SSH, "ssh-config", "ssh_config", "proxyjump", "bastion"),
             e("Hide Message", "Steganography", "Hide Message", Provider.STEGO, "stego", "steganography", "hide", "lsb"),
             e("Reveal Message", "Steganography", "Reveal Message", Provider.STEGO, "reveal", "unhide", "extract"),
             e("Analyze Image", "Steganography", "Analyze Image", Provider.STEGO, "steganalysis", "analyze", "chi-square"),

@@ -54,6 +54,25 @@ Uses the system `gpg`. The app detects its version and can install GPG 2.4.8+ if
 
 Passphrases are passed over stdin, never on the command line. Untrusted recipient keys need an explicit "Trust recipient keys" tick.
 
+### SSH
+Pure Java: no `ssh-keygen` needed, and keys it makes work with OpenSSH.
+- **Key Generator** — Ed25519 (recommended), ECDSA P-256/384/521 or RSA 2048/3072/4096. Gives the `.pub` line for `authorized_keys` and the private key in OpenSSH's own format or as a PuTTY `.ppk`, optionally protected by a passphrase exactly as `ssh-keygen` (bcrypt-pbkdf, 16 rounds, AES-256-CTR) or PuTTYgen (Argon2id, AES-256-CBC) does it. Shows the fingerprint and randomart, and the equivalent `ssh-keygen` command. "Save Key Files…" writes `id_…` (readable only by you) and `id_….pub`, by default into `~/.ssh`.
+- **Key Inspector** — paste or open a `.pub` key, a whole `authorized_keys` or `known_hosts` file, an SSH certificate, or an OpenSSH or PuTTY private key. For each line it shows the key type and size, SHA256 and MD5 fingerprints and randomart, and flags:
+  - DSA and short RSA keys, and keys repeated on several lines;
+  - `authorized_keys` options sshd would reject;
+  - expired or not-yet-valid certificates and certificates without principals.
+
+  Certificates also show key ID, principals, validity, options and the signing CA's fingerprint, and whether the CA's signature is valid. Enter a host (and port) to see which `known_hosts` lines match it, hashed entries and `@revoked` / `@cert-authority` markers included.
+- **Key Converter** — turn a public key from any of OpenSSH, SSH2 / RFC 4716 (PuTTY and commercial SSH servers), PEM, an X.509 certificate or a private key into the others, and make a `known_hosts` line for a host, hashed or not. Private keys convert between OpenSSH and PuTTY `.ppk` (version 3 for PuTTY 0.75+, version 2 for older PuTTY and WinSCP), and their passphrase can be added, changed or removed, like `ssh-keygen -p`.
+- **Sign Certificate** — act as an SSH certificate authority, like `ssh-keygen -s`: sign a user's or host's public key with a CA private key. Set the key ID, principals (login or host names), validity (`+52w`, `-5m:+1d`, `20260101:20270101`, `always:forever`…) and serial, and for user certificates `force-command`, `source-address` and which forwarding is allowed. "How to Use" shows the `sshd_config` line (`TrustedUserCAKeys` or `HostCertificate`) and the `@cert-authority` line clients need.
+- **Config** — check an `~/.ssh/config` for mistakes ssh won't forgive or warn about:
+  - unknown or removed keywords;
+  - settings repeated in a block (only the first counts);
+  - a `Host *` block above more specific ones (it overrides them);
+  - risky choices such as `StrictHostKeyChecking no` or agent forwarding to every host.
+
+  It also shows which settings ssh would use for a host and where each comes from, like `ssh -G`. Build new `Host` blocks from a form (host name, user, port, key, ProxyJump, port forwards, keep-alive), with the matching one-off `ssh` command; "Add to Config" puts each new block above `Host *`, and saving keeps the previous file as `config.bak`.
+
 ### Steganography
 - **Hide Message** — hide text or a file inside an image (PNG, BMP, JPEG or GIF in; **PNG out**). It's encrypted with AES-256-GCM from your password, then written into the lowest bit of the image's colour values at password-scattered positions, so each colour changes by at most 1/255. A meter shows how much fits (an 800×500 image holds about 146 KB).
 - **Reveal Message** — get the text or file back with the password. A wrong password and a clean image look the same ("nothing found"); an image that was edited or recompressed after hiding is reported as damaged.
@@ -110,19 +129,19 @@ java -jar target/decrypter-all.jar
 ```
 
 One window opens with every tool in a sidebar, grouped as Encode / Decode, Ciphers, Classic Ciphers,
-JWT, Certificates, GPG, Steganography and Session. It reopens on the screen, size and position you last used.
+JWT, Certificates, GPG, SSH, Steganography and Session. It reopens on the screen, size and position you last used.
 
 - **Find a tool:** Ctrl+K (⌘K on macOS), type, press Enter.
-- **Jump to a group:** Ctrl/⌘+1 … 8.
+- **Jump to a group:** Ctrl/⌘+1 … 9.
 - **Use two tools side by side:** "Open in New Window" on any screen; close that window to bring it back.
 - **Drop files** onto any input: text boxes load the file (Text Codecs reads binary files as raw bytes; the X.509 input also takes DER, PKCS#12, JKS and CSR files), file-path fields fill in the path.
-- **Session → History** (Ctrl/⌘+8) lists what you've run this session, newest first; "Open in Tool" puts an entry's input back. It's kept in memory only, cleared when the app closes, and never includes passwords, secrets or keys.
+- **Session → History** (Ctrl/⌘+9) lists what you've run this session, newest first; "Open in Tool" puts an entry's input back. It's kept in memory only, cleared when the app closes, and never includes passwords, secrets or keys.
 - **Right-click any text box** for Cut / Copy / Paste and **Copy As** plain text, JSON/JavaScript, Java or Python string, or a Markdown code block.
 
 To start on a particular screen, pass `--tool`:
 
 ```bash
-java -jar target/decrypter-all.jar --tool=gpg      # also: jwt, jwt-builder, x509, keygen, hash, recipe, hmac, aes, blowfish, enigma, caesar …
+java -jar target/decrypter-all.jar --tool=gpg      # also: jwt, jwt-builder, x509, keygen, ssh, ssh-ca, ssh-config, hash, recipe, hmac, aes, blowfish, enigma, caesar …
 ```
 
 The old per-tool classes still work as entry points and open the main window on their screen:
@@ -172,11 +191,16 @@ src/main/java/com/ourgiant/crypt/
 │   ├── GpgProgressListener.java  # Progress callback interface
 │   └── ProcessStarter.java       # Injectable process-starting seam (for tests)
 ├── StegoPanels.java           # Hide / Reveal / Analyze screens
+├── SshPanels.java             # SSH Key Generator / Inspector / Converter screens
+├── SshCertificatePanel.java   # SSH Sign Certificate screen; SshConfigPanel.java: SSH Config
 ├── ClassicCipherPanels.java   # Enigma / Book Cipher / Substitution / Vigenère Cracker screens
 ├── EasterEggs.java            # Code words; CourierMode, TextReveal, WoprDialog, MagicWord, MatrixProgressBarUI, Macrodata*
 ├── crypto/
-│   ├── PasswordCipher, BlowfishCodec, BlowfishCbc, Blake2b, HmacGenerator, FileHasher, PasswordStrength
+│   ├── PasswordCipher, BlowfishCodec, BlowfishCbc, BcryptPbkdf, Argon2id, Blake2b, HmacGenerator, FileHasher, PasswordStrength
 │   ├── classic/                  # Enigma, BookCipher, ClassicCiphers, VigenereCracker - no Swing
+│   ├── ssh/                      # SshPublicKey, OpenSshPrivateKey, PuttyKey (.ppk), SshCertificates (CA
+│   │                             # signing), SshKeyList (authorized_keys / known_hosts), SshConfig,
+│   │                             # SshKeys (generate, read any format) - no Swing
 │   ├── stego/                    # Steganography (hide/reveal), StegoAnalysis, CourierKey - no Swing
 │   ├── asn1/                     # Small DER reader/writer (CSR parsing, certificate building)
 │   ├── jwt/                      # JwtParser, verifiers, JwtSigner, PEM key parsing, JWKS - no Swing
