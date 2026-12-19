@@ -41,7 +41,8 @@ class ScreenCatalogTest {
             "hash, File Hash", "aes, AES / ChaCha20", "text codecs, Text Codecs", "Recipe, Recipe",
             "enigma, Enigma", "imitation, Enigma", "ottendorf, Book Cipher", "book, Book Cipher", "atbash, Substitution",
             "caesar, Substitution", "rot, Substitution", "vigenere, Substitution", "crack, Vigenère Cracker",
-            "vigenere-crack, Vigenère Cracker"})
+            "vigenere-crack, Vigenère Cracker", "ssh, SSH Key Generator", "ssh-keygen, SSH Key Generator",
+            "known_hosts, SSH Key Inspector", "fingerprint, SSH Key Inspector", "rfc4716, SSH Key Converter"})
     void resolvesToolArgument(String tool, String title) {
         assertEquals(Optional.of(title), ScreenCatalog.resolve(tool).map(ScreenCatalog.Entry::title));
     }
@@ -51,7 +52,7 @@ class ScreenCatalogTest {
         assertEquals(ScreenCatalog.GROUPS.indexOf("Ciphers") + 1, ScreenCatalog.GROUPS.indexOf("Classic Ciphers"));
         assertEquals(List.of("Enigma", "Book Cipher", "Substitution", "Vigenère Cracker"),
                 ScreenCatalog.inGroup("Classic Ciphers").stream().map(ScreenCatalog.Entry::title).toList());
-        assertEquals(8, ScreenCatalog.GROUPS.indexOf("Session") + 1);
+        assertEquals(9, ScreenCatalog.GROUPS.indexOf("Session") + 1);
     }
 
     @Test
