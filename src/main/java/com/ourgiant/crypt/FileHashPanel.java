@@ -30,12 +30,12 @@ public class FileHashPanel extends JPanel {
     private SwingWorker<String, Long> worker;
 
     public FileHashPanel() {
-        super(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        super(Ui.border(10, 10));
+        setBorder(Ui.pad(10, 10, 10, 10));
 
         resultField.setEditable(false);
-        resultField.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-        expectedField.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(resultField);
+        Ui.mono(expectedField);
         expectedField.setToolTipText("Paste the published hash. \"hash  filename\" and \"SHA256 (file) = hash\" lines work too.");
         progress.setStringPainted(true);
         progress.setString("");
@@ -47,7 +47,7 @@ public class FileHashPanel extends JPanel {
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(new TitledBorder("File"));
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(4, 4, 4, 4);
+        c.insets = Ui.insets(4, 4, 4, 4);
         c.anchor = GridBagConstraints.WEST;
 
         row(form, c, 0, "File:", fileField, browse);
@@ -55,18 +55,12 @@ public class FileHashPanel extends JPanel {
         c.gridy = 2;
         c.gridx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        actions.add(computeButton);
-        actions.add(Box.createHorizontalStrut(6));
-        actions.add(cancelButton);
-        form.add(actions, c);
-        c.gridy = 3;
         form.add(progress, c);
 
         JPanel results = new JPanel(new GridBagLayout());
         results.setBorder(new TitledBorder("Result"));
         GridBagConstraints r = new GridBagConstraints();
-        r.insets = new Insets(4, 4, 4, 4);
+        r.insets = Ui.insets(4, 4, 4, 4);
         r.anchor = GridBagConstraints.WEST;
         row(results, r, 0, "Hash:", resultField, copy);
         row(results, r, 1, "Expected:", expectedField, null);
@@ -74,10 +68,11 @@ public class FileHashPanel extends JPanel {
         r.gridx = 1;
         results.add(matchLabel, r);
 
-        JPanel stack = new JPanel(new BorderLayout(10, 10));
+        JPanel stack = new JPanel(Ui.border(10, 10));
         stack.add(form, BorderLayout.NORTH);
         stack.add(results, BorderLayout.CENTER);
         add(stack, BorderLayout.NORTH);
+        add(Ui.actions(computeButton, cancelButton), BorderLayout.SOUTH);
 
         browse.addActionListener(e -> {
             JFileChooser chooser = new JFileChooser();
@@ -179,7 +174,7 @@ public class FileHashPanel extends JPanel {
         Algorithm current = (Algorithm) algorithmBox.getSelectedItem();
         List<Algorithm> fits = FileHasher.candidatesFor(expected);
         if (!fits.isEmpty() && !fits.contains(current)) {
-            matchLabel.setForeground(new Color(230, 126, 34));
+            matchLabel.setForeground(Ui.warn());
             matchLabel.setText("Expected hash is the length of " + fits.stream().map(Algorithm::toString)
                     .collect(Collectors.joining(" or ")) + ", not " + current + " — change the algorithm?");
             return;
@@ -191,7 +186,7 @@ public class FileHashPanel extends JPanel {
         }
         boolean match = FileHasher.matches(expected, resultField.getText());
         matchLabel.setText(match ? "✔ Matches — the file is intact" : "✘ Does not match");
-        matchLabel.setForeground(match ? new Color(46, 125, 50) : new Color(198, 40, 40));
+        matchLabel.setForeground(match ? Ui.good() : Ui.bad());
     }
 
     private static void row(JPanel panel, GridBagConstraints c, int y, String label, JComponent field, JComponent extra) {

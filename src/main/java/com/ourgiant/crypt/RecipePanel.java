@@ -24,7 +24,7 @@ public class RecipePanel extends JPanel {
     private String finalOutput = "";
 
     public RecipePanel() {
-        super(new BorderLayout(10, 10));
+        super(Ui.border(10, 10));
 
         directionBox.setSelectedItem(Direction.DECODE);
         directionBox.setRenderer(new DefaultListCellRenderer() {
@@ -34,11 +34,11 @@ public class RecipePanel extends JPanel {
             }
         });
         JButton add = new JButton("Add Step");
-        JPanel builder = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel builder = new JPanel(Ui.row(FlowLayout.LEFT));
         builder.add(directionBox);
         builder.add(methodBox);
         builder.add(add);
-        builder.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
+        builder.setBorder(Ui.pad(10, 10, 0, 10));
 
         stepsList.setCellRenderer(new DefaultListCellRenderer() {
             @Override
@@ -55,37 +55,32 @@ public class RecipePanel extends JPanel {
         up.setToolTipText("Move step up");
         down.setToolTipText("Move step down");
         copyRecipe.setToolTipText("Copy the steps as text to share or save");
-        JPanel stepButtons = new JPanel(new GridLayout(0, 1, 4, 4));
+        JPanel stepButtons = new JPanel(Ui.grid(0, 1, 4, 4));
         for (JButton b : new JButton[]{up, down, remove, copyRecipe, loadRecipe}) {
             stepButtons.add(b);
         }
-        JPanel stepsPanel = new JPanel(new BorderLayout(6, 6));
+        JPanel stepsPanel = new JPanel(Ui.border(6, 6));
         stepsPanel.setBorder(new TitledBorder("Steps"));
         stepsPanel.add(new JScrollPane(stepsList), BorderLayout.CENTER);
         JPanel buttonHolder = new JPanel(new BorderLayout());
         buttonHolder.add(stepButtons, BorderLayout.NORTH);
         stepsPanel.add(buttonHolder, BorderLayout.EAST);
-        stepsPanel.setPreferredSize(new Dimension(330, 0));
+        stepsPanel.setPreferredSize(Ui.size(330, 0));
 
-        JPanel io = new JPanel(new GridLayout(2, 1, 10, 10));
+        JPanel io = new JPanel(Ui.grid(2, 1, 10, 10));
         io.add(titled("Input", inputArea));
         io.add(titled("Output of each step", resultsArea));
 
-        JPanel center = new JPanel(new BorderLayout(10, 10));
-        center.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        JPanel center = new JPanel(Ui.border(10, 10));
+        center.setBorder(Ui.pad(0, 10, 0, 10));
         center.add(stepsPanel, BorderLayout.WEST);
         center.add(io, BorderLayout.CENTER);
 
         JButton run = new JButton("Run Recipe");
         JButton copyOut = new JButton("Copy Final Output");
         JButton clear = new JButton("Clear All");
-        styleButton(run, new Color(76, 175, 80));
-        styleButton(copyOut, new Color(156, 39, 176));
-        styleButton(clear, new Color(244, 67, 54));
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        buttons.add(run);
-        buttons.add(copyOut);
-        buttons.add(clear);
+        JPanel buttons = Ui.actions(run, clear, copyOut);
+        buttons.setBorder(Ui.pad(0, 10, 10, 10));
 
         add(builder, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
@@ -214,7 +209,7 @@ public class RecipePanel extends JPanel {
 
     private static JTextArea mono(boolean editable) {
         JTextArea a = new JTextArea(6, 30);
-        a.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(a);
         a.setLineWrap(true);
         a.setEditable(editable);
         return a;
@@ -227,12 +222,4 @@ public class RecipePanel extends JPanel {
         return p;
     }
 
-    private static void styleButton(JButton button, Color color) {
-        button.setBackground(color);
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setFont(new Font("Arial", Font.BOLD, 12));
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-    }
 }

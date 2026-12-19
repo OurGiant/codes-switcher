@@ -22,7 +22,7 @@ jobs:
           cache: maven
 
       - name: Run tests
-        run: mvn test
+        run: xvfb-run -a mvn test # the screen layout tests need a display
 
   build-windows:
     needs: test

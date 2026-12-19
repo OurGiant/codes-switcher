@@ -46,21 +46,20 @@ final class MagicWord {
         Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
         JDialog d = new JDialog(owner, "Access denied", Dialog.ModalityType.MODELESS);
         JLabel big = new JLabel(TEXT);
-        big.setFont(big.getFont().deriveFont(Font.BOLD, big.getFont().getSize2D() * 1.4f));
-        JLabel hint = new JLabel("<html>That's three wrong passwords in a row. Check Caps Lock, the algorithm, "
-                + "and, for a three-image key, that you picked the same images.</html>");
-        JPanel p = new JPanel(new BorderLayout(0, 10));
-        p.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        big.putClientProperty("FlatLaf.styleClass", "h3");
+        JTextArea hint = Ui.note("That's three wrong passwords in a row. Check Caps Lock, the algorithm, "
+                + "and, for a three-image key, that you picked the same images.");
+        JPanel p = new JPanel(Ui.border(0, 10));
+        p.setBorder(Ui.pad(16, 20, 16, 20));
         p.add(big, BorderLayout.NORTH);
         p.add(hint, BorderLayout.CENTER);
         JButton ok = new JButton("OK");
         ok.addActionListener(e -> d.dispose());
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        JPanel buttons = new JPanel(Ui.row(FlowLayout.RIGHT, 0, 0));
         buttons.add(ok);
         p.add(buttons, BorderLayout.SOUTH);
         d.setContentPane(p);
         d.pack();
-        d.setSize(Math.min(d.getWidth(), 520), d.getHeight() + 20);
         d.setLocationRelativeTo(owner);
         d.setFocusableWindowState(false); // never steals the cursor from the password field
         d.setVisible(true);

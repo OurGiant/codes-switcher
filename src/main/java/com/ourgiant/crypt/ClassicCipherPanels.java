@@ -61,14 +61,14 @@ final class ClassicCipherPanels {
         final JTextArea input = area(true);
         final JTextArea output = area(false);
         final JLabel[] windows = {window(), window(), window()};
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
         final JButton runButton = new JButton("Encrypt / Decrypt");
         final JButton advanceButton = new JButton("Use as Start");
         final JButton exampleButton = new JButton("Load Example");
 
         EnigmaPanel() {
-            super(new BorderLayout(10, 10));
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            super(Ui.border(10, 10));
+            setBorder(Ui.pad(10, 10, 10, 10));
             middle.setSelectedItem(Rotor.II);
             right.setSelectedItem(Rotor.III);
             plugboard.putClientProperty("JTextField.placeholderText", "Up to 13 pairs, e.g. AV BS CG");
@@ -77,7 +77,7 @@ final class ClassicCipherPanels {
             JPanel rotorRow = flow();
             rotorRow.add(new JLabel("Reflector"));
             rotorRow.add(reflector);
-            rotorRow.add(Box.createHorizontalStrut(12));
+            rotorRow.add(Ui.hgap(12));
             for (Object o : new Object[]{"Left", left, "Middle", middle, "Right", right}) {
                 rotorRow.add(o instanceof String s ? new JLabel(s) : (JComponent) o);
             }
@@ -95,25 +95,22 @@ final class ClassicCipherPanels {
             JPanel windowRow = new JPanel(new GridBagLayout());
             for (JLabel w : windows) {
                 GridBagConstraints gc = new GridBagConstraints();
-                gc.insets = new Insets(0, 4, 0, 4);
+                gc.insets = Ui.insets(0, 4, 0, 4);
                 windowRow.add(w, gc);
             }
             JPanel windowBox = new JPanel(new BorderLayout());
             windowBox.setBorder(new TitledBorder("Rotor windows"));
             windowBox.add(windowRow, BorderLayout.CENTER);
-            JLabel windowNote = new JLabel("After the last key press", SwingConstants.CENTER);
-            windowNote.setForeground(UIManager.getColor("Label.disabledForeground"));
+            JLabel windowNote = Ui.hint("After the last key press");
+            windowNote.setHorizontalAlignment(SwingConstants.CENTER);
             windowBox.add(windowNote, BorderLayout.SOUTH);
-            windowBox.setPreferredSize(new Dimension(220, 10));
+            windowBox.setPreferredSize(Ui.size(220, 10));
 
-            JPanel top = new JPanel(new BorderLayout(10, 0));
+            JPanel top = new JPanel(Ui.border(10, 0));
             top.add(f, BorderLayout.CENTER);
             top.add(windowBox, BorderLayout.EAST);
 
-            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-            buttons.add(exampleButton);
-            buttons.add(advanceButton);
-            buttons.add(runButton);
+            JPanel buttons = Ui.actions(runButton, exampleButton, advanceButton);
             add(top, BorderLayout.NORTH);
             add(inOut(input, output), BorderLayout.CENTER);
             JPanel south = bottom(status, buttons);
@@ -203,8 +200,8 @@ final class ClassicCipherPanels {
                     setBorder(BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor"), 2, true));
                 }
             };
-            l.setFont(new Font(Font.MONOSPACED, Font.BOLD, 28));
-            l.setPreferredSize(new Dimension(46, 52));
+            l.setFont(Ui.monoFont(Font.BOLD, 28));
+            l.setPreferredSize(Ui.size(46, 52));
             l.setOpaque(true);
             return l;
         }
@@ -219,15 +216,15 @@ final class ClassicCipherPanels {
         final JRadioButton wordMode = new JRadioButton("Words (line-word)", true);
         final JRadioButton letterMode = new JRadioButton("Letters (line-word-letter)");
         final JLabel bookInfo = new JLabel(" ");
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
         final JButton loadButton = new JButton("Load Book…");
         final JButton encodeButton = new JButton("Encode");
         final JButton decodeButton = new JButton("Decode");
         private final java.util.random.RandomGenerator random = new SecureRandom();
 
         BookPanel() {
-            super(new BorderLayout(10, 10));
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            super(Ui.border(10, 10));
+            setBorder(Ui.pad(10, 10, 10, 10));
             book.setLineWrap(false);
             book.putClientProperty("JTextField.placeholderText", "Paste or load the book: any text both sides have");
             message.putClientProperty("JTextField.placeholderText", "A message to encode, or codes such as 12-4 3-7 to decode");
@@ -235,7 +232,7 @@ final class ClassicCipherPanels {
             g.add(wordMode);
             g.add(letterMode);
 
-            JPanel bookBox = new JPanel(new BorderLayout(4, 4));
+            JPanel bookBox = new JPanel(Ui.border(4, 4));
             bookBox.setBorder(new TitledBorder("Book"));
             bookBox.add(new JScrollPane(book), BorderLayout.CENTER);
             JPanel bookBar = new JPanel(new BorderLayout());
@@ -248,21 +245,19 @@ final class ClassicCipherPanels {
             modeRow.add(wordMode);
             modeRow.add(letterMode);
 
-            JPanel right = new JPanel(new GridLayout(2, 1, 0, 10));
+            JPanel right = new JPanel(Ui.grid(2, 1, 0, 10));
             right.add(titled("Message or codes", message));
             right.add(titled("Output", output));
-            JPanel rightBox = new JPanel(new BorderLayout(0, 4));
+            JPanel rightBox = new JPanel(Ui.border(0, 4));
             rightBox.add(modeRow, BorderLayout.NORTH);
             rightBox.add(right, BorderLayout.CENTER);
 
-            JPanel center = new JPanel(new GridLayout(1, 2, 10, 0));
+            JPanel center = new JPanel(Ui.grid(1, 2, 10, 0));
             center.add(bookBox);
             center.add(rightBox);
 
-            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-            buttons.add(encodeButton);
-            buttons.add(decodeButton);
-            JLabel note = note("Lines and words count from 1; case and punctuation around words are ignored. "
+            JPanel buttons = Ui.actions(encodeButton, decodeButton);
+            JTextArea note = note("Lines and words count from 1; case and punctuation around words are ignored. "
                     + "Each encoding picks a random place in the book, so repeated words get different codes. " + NOT_SECURE);
             JPanel south = bottom(status, buttons);
             south.add(note, BorderLayout.SOUTH);
@@ -348,7 +343,7 @@ final class ClassicCipherPanels {
         final JTextArea output = area(false);
         final DefaultTableModel tryModel = readOnlyModel("Shift", "Score", "Text");
         final JTable tryTable = new JTable(tryModel);
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
         final JButton encryptButton = new JButton("Encrypt");
         final JButton decryptButton = new JButton("Decrypt");
         final JButton tryAllButton = new JButton("Try All 26");
@@ -357,28 +352,26 @@ final class ClassicCipherPanels {
         private final JPanel tryBox = new JPanel(new BorderLayout());
 
         SubstitutionPanel() {
-            super(new BorderLayout(10, 10));
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            super(Ui.border(10, 10));
+            setBorder(Ui.pad(10, 10, 10, 10));
             keyword.putClientProperty("JTextField.placeholderText", "e.g. LEMON");
             input.putClientProperty("JTextField.placeholderText", "Case, spaces and punctuation stay where they are");
 
             JPanel controls = flow();
             controls.add(new JLabel("Cipher:"));
             controls.add(method);
-            controls.add(Box.createHorizontalStrut(10));
+            controls.add(Ui.hgap(10));
             controls.add(shiftLabel);
             controls.add(shift);
             controls.add(keywordLabel);
             controls.add(keyword);
-            controls.add(Box.createHorizontalStrut(10));
+            controls.add(Ui.hgap(10));
             controls.add(tryAllButton);
 
             tryTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-            tryTable.getColumnModel().getColumn(0).setPreferredWidth(50);
-            tryTable.getColumnModel().getColumn(0).setMaxWidth(70);
-            tryTable.getColumnModel().getColumn(1).setPreferredWidth(70);
-            tryTable.getColumnModel().getColumn(1).setMaxWidth(90);
-            tryTable.getColumnModel().getColumn(2).setPreferredWidth(600);
+            Ui.columnWidths(tryTable, 60, 70, 600);
+            tryTable.getColumnModel().getColumn(0).setMaxWidth(Ui.px(80));
+            tryTable.getColumnModel().getColumn(1).setMaxWidth(Ui.px(90));
             tryTable.getSelectionModel().addListSelectionListener(e -> {
                 int row = tryTable.getSelectedRow();
                 if (!e.getValueIsAdjusting() && row >= 0) {
@@ -389,15 +382,13 @@ final class ClassicCipherPanels {
             JScrollPane tryScroll = new JScrollPane(tryTable);
             tryBox.setBorder(new TitledBorder("Caesar: all 26 shifts, most English-like first (lower score is better)"));
             tryBox.add(tryScroll, BorderLayout.CENTER);
-            tryBox.setPreferredSize(new Dimension(10, 230));
+            tryBox.setPreferredSize(Ui.size(10, 230));
 
-            JPanel center = new JPanel(new BorderLayout(10, 10));
+            JPanel center = new JPanel(Ui.border(10, 10));
             center.add(inOut(input, output), BorderLayout.CENTER);
             center.add(tryBox, BorderLayout.SOUTH);
 
-            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-            buttons.add(encryptButton);
-            buttons.add(decryptButton);
+            JPanel buttons = Ui.actions(encryptButton, decryptButton);
             JPanel south = bottom(status, buttons);
             south.add(note("Atbash swaps A↔Z, B↔Y…; Caesar shifts every letter; Vigenère shifts by each letter of a keyword in turn, "
                     + "and non-letters don't use up keyword letters. " + NOT_SECURE), BorderLayout.SOUTH);
@@ -495,21 +486,18 @@ final class ClassicCipherPanels {
         final JTable candidates = new JTable(candidateModel);
         final DefaultTableModel lengthModel = readOnlyModel("Length", "IoC", "Kasiski");
         final JTable lengths = new JTable(lengthModel);
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
         final JButton crackButton = new JButton("Crack");
         private List<VigenereCracker.Candidate> found = List.of();
 
         CrackerPanel() {
-            super(new BorderLayout(10, 10));
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            super(Ui.border(10, 10));
+            setBorder(Ui.pad(10, 10, 10, 10));
             input.putClientProperty("JTextField.placeholderText", "Vigenère ciphertext: a few hundred letters of English works best");
 
             candidates.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-            int[] widths = {30, 110, 55, 65, 420};
-            for (int i = 0; i < widths.length; i++) {
-                candidates.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-            }
-            candidates.getColumnModel().getColumn(0).setMaxWidth(40);
+            Ui.columnWidths(candidates, 36, 110, 65, 65, 420);
+            candidates.getColumnModel().getColumn(0).setMaxWidth(Ui.px(44));
             candidates.getSelectionModel().addListSelectionListener(e -> {
                 int row = candidates.getSelectedRow();
                 if (!e.getValueIsAdjusting() && row >= 0 && row < found.size()) {
@@ -520,33 +508,31 @@ final class ClassicCipherPanels {
             JPanel controls = flow();
             controls.add(new JLabel("Longest key to try:"));
             controls.add(maxLength);
-            controls.add(Box.createHorizontalStrut(10));
-            controls.add(crackButton);
 
+            Ui.columnWidths(lengths, 75, 75, 75);
             JPanel candBox = new JPanel(new BorderLayout());
             candBox.setBorder(new TitledBorder("Candidate keys (lower score is more English-like)"));
             candBox.add(new JScrollPane(candidates), BorderLayout.CENTER);
             JPanel lenBox = new JPanel(new BorderLayout());
             lenBox.setBorder(new TitledBorder("Key lengths"));
             lenBox.add(new JScrollPane(lengths), BorderLayout.CENTER);
-            lenBox.setPreferredSize(new Dimension(230, 10));
+            lenBox.setPreferredSize(Ui.size(250, 10));
             lengths.setToolTipText("Average index of coincidence of the columns (English ≈ 0.066, random ≈ 0.038), "
                     + "and how many repeated-trigram distances the length divides");
-            JPanel results = new JPanel(new BorderLayout(10, 0));
+            JPanel results = new JPanel(Ui.border(10, 0));
             results.add(candBox, BorderLayout.CENTER);
             results.add(lenBox, BorderLayout.EAST);
-            results.setPreferredSize(new Dimension(10, 230));
+            results.setPreferredSize(Ui.size(10, 230));
 
-            JPanel top = new JPanel(new BorderLayout(0, 4));
+            JPanel top = new JPanel(Ui.border(0, 4));
             top.add(controls, BorderLayout.NORTH);
             top.add(inOut(input, output), BorderLayout.CENTER);
 
-            JPanel center = new JPanel(new BorderLayout(10, 10));
+            JPanel center = new JPanel(Ui.border(10, 10));
             center.add(top, BorderLayout.CENTER);
             center.add(results, BorderLayout.SOUTH);
 
-            JPanel south = new JPanel(new BorderLayout());
-            south.add(status, BorderLayout.CENTER);
+            JPanel south = bottom(status, Ui.actions(crackButton));
             south.add(note("Finds the key length from the index of coincidence (with Kasiski repeats as a check), "
                     + "then each key letter by chi-square against English letter frequencies. "
                     + "Short or non-English texts may need a few tries."), BorderLayout.SOUTH);
@@ -601,7 +587,7 @@ final class ClassicCipherPanels {
         JTextArea a = new JTextArea(6, 30);
         a.setLineWrap(true);
         a.setWrapStyleWord(true);
-        a.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(a);
         a.setEditable(editable);
         return a;
     }
@@ -614,36 +600,32 @@ final class ClassicCipherPanels {
     }
 
     private static JPanel inOut(JTextArea input, JTextArea output) {
-        JPanel p = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel p = new JPanel(Ui.grid(1, 2, 10, 0));
         p.add(titled("Input", input));
         p.add(titled("Output", output));
         return p;
     }
 
-    private static JPanel bottom(JLabel status, JPanel buttons) {
-        JPanel p = new JPanel(new BorderLayout(6, 6));
+    private static JPanel bottom(JTextArea status, JPanel buttons) {
+        JPanel p = new JPanel(Ui.border(6, 6));
         p.add(status, BorderLayout.CENTER);
         p.add(buttons, BorderLayout.EAST);
         return p;
     }
 
     private static JPanel flow() {
-        return new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        return new JPanel(Ui.row(FlowLayout.LEFT, 6, 0));
     }
 
     private static JPanel hinted(JTextField field, String hint) {
         JPanel p = flow();
         p.add(field);
-        JLabel l = new JLabel(hint);
-        l.setForeground(UIManager.getColor("Label.disabledForeground"));
-        p.add(l);
+        p.add(Ui.hint(hint));
         return p;
     }
 
-    private static JLabel note(String text) {
-        JLabel l = new JLabel("<html>" + text + "</html>");
-        l.setForeground(UIManager.getColor("Label.disabledForeground"));
-        return l;
+    private static JTextArea note(String text) {
+        return Ui.note(text);
     }
 
     private static DefaultTableModel readOnlyModel(String... columns) {
@@ -678,7 +660,7 @@ final class ClassicCipherPanels {
 
         void row(String label, JComponent field) {
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(3, 5, 3, 5);
+            c.insets = Ui.insets(3, 5, 3, 5);
             c.gridy = row++;
             c.anchor = GridBagConstraints.WEST;
             add(new JLabel(label), c);

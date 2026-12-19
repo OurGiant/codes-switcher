@@ -25,7 +25,8 @@ final class MacrodataDialog extends JDialog {
     private static final Color DIGIT = new Color(0x9fdcf5);
     private static final Color DIM = new Color(0x3f6f88);
     private static final Color BRIGHT = new Color(0xe9f9ff);
-    private static final Font MONO = new Font(Font.MONOSPACED, Font.BOLD, 17);
+    /** Unscaled: the grid scales its graphics instead, so its layout stays in 1x units. */
+    private static final Font MONO = Ui.unscaledMonoFont(Font.BOLD, 17);
 
     private static MacrodataDialog current;
 
@@ -64,25 +65,25 @@ final class MacrodataDialog extends JDialog {
         super(owner, "Macrodata Refinement", ModalityType.MODELESS);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        title.setFont(MONO.deriveFont(20f));
+        title.setFont(Ui.monoFont(Font.BOLD, 20));
         title.setForeground(BRIGHT);
-        percent.setFont(MONO.deriveFont(20f));
+        percent.setFont(Ui.monoFont(Font.BOLD, 20));
         percent.setForeground(BRIGHT);
-        status.setFont(MONO.deriveFont(Font.PLAIN, 13f));
+        status.setFont(Ui.monoFont(Font.PLAIN, 13));
         status.setForeground(DIM);
         newFile.addActionListener(e -> newFile());
 
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(BACK);
-        header.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(10, 12, 6, 12),
+        header.setBorder(BorderFactory.createCompoundBorder(Ui.pad(10, 12, 6, 12),
                 BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(DIGIT, 2),
-                        BorderFactory.createEmptyBorder(6, 12, 6, 12))));
+                        Ui.pad(6, 12, 6, 12))));
         header.add(title, BorderLayout.WEST);
         header.add(percent, BorderLayout.EAST);
 
         JPanel footer = new JPanel(new BorderLayout());
         footer.setBackground(BACK);
-        footer.setBorder(BorderFactory.createEmptyBorder(4, 12, 10, 12));
+        footer.setBorder(Ui.pad(4, 12, 10, 12));
         footer.add(status, BorderLayout.CENTER);
         footer.add(newFile, BorderLayout.EAST);
 
@@ -92,7 +93,7 @@ final class MacrodataDialog extends JDialog {
         root.add(grid, BorderLayout.CENTER);
         root.add(footer, BorderLayout.SOUTH);
         setContentPane(root);
-        setSize(980, 700);
+        setSize(Ui.size(980, 700));
 
         timer = new Timer(40, e -> grid.repaint());
         timer.start();
@@ -152,13 +153,26 @@ final class MacrodataDialog extends JDialog {
     /** The digit field and the five bins under it. */
     final class Grid extends JComponent {
         private Point mouse;
+        private final float zoom = com.formdev.flatlaf.util.UIScale.getUserScaleFactor();
+
+        private int width() {
+            return Math.round(getWidth() / zoom);
+        }
+
+        private int height() {
+            return Math.round(getHeight() / zoom);
+        }
+
+        private Point at(MouseEvent e) {
+            return new Point(Math.round(e.getX() / zoom), Math.round(e.getY() / zoom));
+        }
 
         Grid() {
             setOpaque(true);
             MouseAdapter m = new MouseAdapter() {
                 @Override
                 public void mouseMoved(MouseEvent e) {
-                    mouse = e.getPoint();
+                    mouse = at(e);
                 }
 
                 @Override
@@ -168,12 +182,12 @@ final class MacrodataDialog extends JDialog {
 
                 @Override
                 public void mousePressed(MouseEvent e) {
-                    int bin = binAt(e.getPoint());
+                    int bin = binAt(at(e));
                     if (bin >= 0) {
                         refineInto(bin);
                         return;
                     }
-                    int[] cell = cellAt(e.getPoint());
+                    int[] cell = cellAt(at(e));
                     if (cell != null) {
                         select(cell[0], cell[1]);
                     }
@@ -184,7 +198,7 @@ final class MacrodataDialog extends JDialog {
         }
 
         private double cellW() {
-            return (getWidth() - 40) / (double) COLS;
+            return (width() - 40) / (double) COLS;
         }
 
         private double cellH() {
@@ -192,7 +206,7 @@ final class MacrodataDialog extends JDialog {
         }
 
         private int fieldBottom() {
-            return getHeight() - 110;
+            return height() - 110;
         }
 
         Point2D.Double center(int c, int r) {
@@ -206,7 +220,7 @@ final class MacrodataDialog extends JDialog {
         }
 
         Rectangle binBox(int bin) {
-            int w = (getWidth() - 40 - 4 * 16) / MacrodataFile.BINS;
+            int w = (width() - 40 - 4 * 16) / MacrodataFile.BINS;
             return new Rectangle(20 + bin * (w + 16), fieldBottom() + 14, w, 84);
         }
 
@@ -227,6 +241,7 @@ final class MacrodataDialog extends JDialog {
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 g2.setColor(BACK);
                 g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.scale(zoom, zoom);
                 long t = System.currentTimeMillis();
                 paintDigits(g2, t);
                 paintBins(g2);
@@ -277,7 +292,7 @@ final class MacrodataDialog extends JDialog {
 
         private void paintBins(Graphics2D g2) {
             g2.setColor(DIM);
-            g2.drawLine(20, fieldBottom() + 4, getWidth() - 20, fieldBottom() + 4);
+            g2.drawLine(20, fieldBottom() + 4, width() - 20, fieldBottom() + 4);
             for (int b = 0; b < MacrodataFile.BINS; b++) {
                 Rectangle box = binBox(b);
                 g2.setColor(DIGIT);
@@ -320,15 +335,15 @@ final class MacrodataDialog extends JDialog {
             g2.setColor(new Color(8, 19, 31, 220));
             int h = 110;
             int y = fieldBottom() / 2 - h / 2;
-            g2.fillRect(60, y, getWidth() - 120, h);
+            g2.fillRect(60, y, width() - 120, h);
             g2.setColor(BRIGHT);
             g2.setStroke(new BasicStroke(2f));
-            g2.drawRect(60, y, getWidth() - 120, h);
+            g2.drawRect(60, y, width() - 120, h);
             g2.setFont(MONO.deriveFont(26f));
-            g2.drawString(a, (getWidth() - g2.getFontMetrics().stringWidth(a)) / 2, y + 48);
+            g2.drawString(a, (width() - g2.getFontMetrics().stringWidth(a)) / 2, y + 48);
             g2.setFont(MONO.deriveFont(Font.PLAIN, 15f));
             g2.setColor(DIGIT);
-            g2.drawString(b, (getWidth() - g2.getFontMetrics().stringWidth(b)) / 2, y + 82);
+            g2.drawString(b, (width() - g2.getFontMetrics().stringWidth(b)) / 2, y + 82);
         }
     }
 }

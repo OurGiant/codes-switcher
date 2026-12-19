@@ -74,25 +74,25 @@ final class SshPanels {
         final JTextField commentField = new JTextField(defaultComment(), 28);
         final JPasswordField passField = new JPasswordField(20);
         final JPasswordField repeatField = new JPasswordField(20);
-        final JTextField commandField = new JTextField(62);
+        final JTextField commandField = new JTextField(72);
         final JComboBox<SshKeys.PrivateFormat> formatBox = new JComboBox<>(SshKeys.PrivateFormat.values());
-        final JTextArea publicArea = mono(4);
-        final JTextArea privateArea = mono(10);
-        final JTextArea fingerprintArea = mono(10);
+        final JTextArea publicArea = output(4);
+        final JTextArea privateArea = output(10);
+        final JTextArea fingerprintArea = output(10);
         final JTabbedPane outputs = new JTabbedPane();
         final JButton generateButton = new JButton("Generate");
         final JButton saveButton = new JButton("Save Key Files…");
         final JButton inspectButton = new JButton("Open in Inspector");
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
 
         private KeyType generatedType;
         private SshKeys.PrivateFormat generatedFormat = SshKeys.PrivateFormat.OPENSSH;
 
         GeneratorPanel(java.util.function.Consumer<String> openInInspector) {
-            super(new BorderLayout(8, 8));
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            super(Ui.border(8, 8));
+            setBorder(Ui.pad(10, 10, 10, 10));
             commandField.setEditable(false);
-            commandField.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+            Ui.mono(commandField);
             commandField.setToolTipText("The OpenSSH command that makes the same kind of key");
             commentField.setToolTipText("Usually user@host, so you can tell keys apart in authorized_keys");
             passField.setToolTipText("Optional but recommended: protects the private key file (bcrypt, 16 rounds + AES-256)");
@@ -110,15 +110,11 @@ final class SshPanels {
             outputs.addTab("Fingerprint", new JScrollPane(fingerprintArea));
 
             JButton copy = new JButton("Copy Shown");
-            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-            buttons.add(generateButton);
-            buttons.add(copy);
-            buttons.add(saveButton);
-            buttons.add(inspectButton);
+            JPanel buttons = Ui.actions(generateButton, inspectButton, saveButton, copy);
             saveButton.setEnabled(false);
             inspectButton.setEnabled(false);
 
-            JPanel south = new JPanel(new BorderLayout(6, 6));
+            JPanel south = new JPanel(Ui.border(6, 6));
             south.add(status, BorderLayout.CENTER);
             south.add(buttons, BorderLayout.EAST);
             south.add(note("Put the public key in the server's ~/.ssh/authorized_keys (ssh-copy-id does this). "
@@ -238,7 +234,7 @@ final class SshPanels {
     }
 
     /** Asks where to save a private key and writes it readable only by its owner. */
-    static void savePrivateKey(Component parent, String content, String suggestedName, JLabel status) {
+    static void savePrivateKey(Component parent, String content, String suggestedName, JTextArea status) {
         File sshDir = new File(System.getProperty("user.home"), ".ssh");
         JFileChooser chooser = new JFileChooser(sshDir.isDirectory() ? sshDir : null);
         chooser.setFileHidingEnabled(false);
@@ -280,23 +276,23 @@ final class SshPanels {
 
     static final class InspectorPanel extends JPanel {
         final JTextArea input = mono(10);
-        final JTextArea output = mono(14);
-        final JTextField hostField = new JTextField(22);
+        final JTextArea output = output(14);
+        final JTextField hostField = new JTextField(30);
         final JSpinner portSpinner = new JSpinner(new SpinnerNumberModel(22, 1, 65535, 1));
         final JCheckBox artBox = new JCheckBox("Show randomart", true);
         final JButton inspectButton = new JButton("Inspect");
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
 
         InspectorPanel() {
-            super(new BorderLayout(8, 8));
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            super(Ui.border(8, 8));
+            setBorder(Ui.pad(10, 10, 10, 10));
             input.setLineWrap(false);
             input.putClientProperty("JTextField.placeholderText",
                     "Paste a .pub key, an authorized_keys or known_hosts file, an SSH certificate, or an OpenSSH or PuTTY private key");
             hostField.putClientProperty("JTextField.placeholderText", "Optional: check which known_hosts lines match");
             portSpinner.setEditor(new JSpinner.NumberEditor(portSpinner, "#"));
 
-            JPanel options = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            JPanel options = new JPanel(Ui.row(FlowLayout.LEFT, 6, 0));
             options.add(new JLabel("Host:"));
             options.add(hostField);
             options.add(new JLabel("Port:"));
@@ -304,19 +300,14 @@ final class SshPanels {
             options.add(artBox);
 
             JButton open = new JButton("Open File…");
-            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-            buttons.add(open);
-            buttons.add(inspectButton);
-            JPanel bar = new JPanel(new BorderLayout());
-            bar.add(options, BorderLayout.CENTER);
-            bar.add(buttons, BorderLayout.EAST);
 
             JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, titled("Keys", input), titled("Report", output));
             split.setResizeWeight(0.4);
-            add(bar, BorderLayout.NORTH);
+            add(options, BorderLayout.NORTH);
             add(split, BorderLayout.CENTER);
-            JPanel south = new JPanel(new BorderLayout());
+            JPanel south = new JPanel(Ui.border(6, 6));
             south.add(status, BorderLayout.CENTER);
+            south.add(Ui.actions(inspectButton, open), BorderLayout.EAST);
             south.add(note("Compare fingerprints with what ssh shows on first connect, or with the server's own "
                     + "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub."), BorderLayout.SOUTH);
             add(south, BorderLayout.SOUTH);
@@ -500,11 +491,11 @@ final class SshPanels {
         final JTextField hostField = new JTextField(22);
         final JSpinner portSpinner = new JSpinner(new SpinnerNumberModel(22, 1, 65535, 1));
         final JCheckBox hashBox = new JCheckBox("Hash host name", true);
-        final JTextArea openSshArea = mono(6);
-        final JTextArea rfcArea = mono(6);
-        final JTextArea pemArea = mono(6);
-        final JTextArea knownHostsArea = mono(6);
-        final JTextArea privateArea = mono(6);
+        final JTextArea openSshArea = output(6);
+        final JTextArea rfcArea = output(6);
+        final JTextArea pemArea = output(6);
+        final JTextArea knownHostsArea = output(6);
+        final JTextArea privateArea = output(6);
         final JTabbedPane outputs = new JTabbedPane();
         final JPasswordField oldPass = new JPasswordField(12);
         final JPasswordField newPass = new JPasswordField(12);
@@ -513,12 +504,12 @@ final class SshPanels {
         final JComboBox<SshKeys.PrivateFormat> formatBox = new JComboBox<>(SshKeys.PrivateFormat.values());
         final JButton repassButton = new JButton("Convert Private Key");
         final JButton savePrivateButton = new JButton("Save Private Key…");
-        final JLabel status = new JLabel(" ");
+        final JTextArea status = Ui.status();
         private SshKeys.PrivateFormat savedFormat;
 
         ConverterPanel() {
-            super(new BorderLayout(8, 8));
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            super(Ui.border(8, 8));
+            setBorder(Ui.pad(10, 10, 10, 10));
             input.setLineWrap(false);
             input.putClientProperty("JTextField.placeholderText",
                     "Paste a public key (OpenSSH, SSH2/RFC 4716, PEM, X.509 certificate) or a private key (OpenSSH or PuTTY .ppk)");
@@ -527,7 +518,7 @@ final class SshPanels {
             portSpinner.setEditor(new JSpinner.NumberEditor(portSpinner, "#"));
             hashBox.setToolTipText("Store the host name as an HMAC, like HashKnownHosts yes, so the file doesn't list your servers");
 
-            JPanel hostRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            JPanel hostRow = new JPanel(Ui.row(FlowLayout.LEFT, 6, 0));
             hostRow.add(hostField);
             hostRow.add(new JLabel("Port:"));
             hostRow.add(portSpinner);
@@ -536,27 +527,27 @@ final class SshPanels {
             f.row("Comment:", commentField);
             f.row("Host:", hostRow);
 
-            JPanel passRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            JPanel passRow = new JPanel(Ui.row(FlowLayout.LEFT, 6, 0));
             passRow.add(new JLabel("Current:"));
             passRow.add(oldPass);
             passRow.add(new JLabel("New:"));
             passRow.add(newPass);
             passRow.add(new JLabel("Repeat:"));
             passRow.add(repeatPass);
-            JPanel formatRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            JPanel formatRow = new JPanel(Ui.row(FlowLayout.LEFT, 6, 0));
             formatRow.add(new JLabel("Save as:"));
             formatRow.add(formatBox);
             formatRow.add(repassButton);
-            JPanel passRows = new JPanel(new GridLayout(2, 1, 0, 4));
+            JPanel passRows = new JPanel(Ui.grid(2, 1, 0, 4));
             passRows.add(passRow);
             passRows.add(formatRow);
-            JPanel passBox = new JPanel(new BorderLayout());
+            JPanel passBox = new JPanel(Ui.border(0, 6));
             passBox.setBorder(new TitledBorder("Private key: change passphrase or format (like ssh-keygen -p or PuTTYgen)"));
             passBox.add(passRows, BorderLayout.CENTER);
             passBox.add(note("Reads OpenSSH and PuTTY .ppk keys. Leave New empty for no passphrase. "
                     + "The comment above, if set, replaces the key's comment."), BorderLayout.SOUTH);
 
-            JPanel settings = new JPanel(new BorderLayout(0, 6));
+            JPanel settings = new JPanel(Ui.border(0, 6));
             settings.add(f, BorderLayout.NORTH);
             settings.add(passBox, BorderLayout.SOUTH);
 
@@ -568,20 +559,16 @@ final class SshPanels {
 
             JButton open = new JButton("Open File…");
             JButton copy = new JButton("Copy Shown");
-            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-            buttons.add(open);
-            buttons.add(convertButton);
-            buttons.add(copy);
-            buttons.add(savePrivateButton);
+            JPanel buttons = Ui.actions(convertButton, savePrivateButton, copy, open);
             savePrivateButton.setEnabled(false);
 
-            JPanel north = new JPanel(new BorderLayout(0, 6));
+            JPanel north = new JPanel(Ui.border(0, 6));
             north.add(titled("Key", input), BorderLayout.CENTER);
             north.add(settings, BorderLayout.SOUTH);
             JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, north, outputs);
             split.setResizeWeight(0.55);
             add(split, BorderLayout.CENTER);
-            JPanel south = new JPanel(new BorderLayout(6, 6));
+            JPanel south = new JPanel(Ui.border(6, 6));
             south.add(status, BorderLayout.CENTER);
             south.add(buttons, BorderLayout.EAST);
             add(south, BorderLayout.SOUTH);
@@ -762,22 +749,27 @@ final class SshPanels {
 
     static JTextArea mono(int rows) {
         JTextArea a = new JTextArea(rows, 60);
-        a.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(a);
         a.setLineWrap(true);
         return a;
     }
 
+    /** A result area: read-only, so it doesn't invite typing into it. */
+    static JTextArea output(int rows) {
+        JTextArea a = mono(rows);
+        a.setEditable(false);
+        return a;
+    }
+
     static JPanel titled(String title, JComponent c) {
-        JPanel p = new JPanel(new BorderLayout());
+        JPanel p = new JPanel(Ui.border(0, 6));
         p.setBorder(new TitledBorder(title));
         p.add(new JScrollPane(c), BorderLayout.CENTER);
         return p;
     }
 
-    static JLabel note(String text) {
-        JLabel l = new JLabel("<html>" + text + "</html>");
-        l.setForeground(UIManager.getColor("Label.disabledForeground"));
-        return l;
+    static JTextArea note(String text) {
+        return Ui.note(text);
     }
 
     static final class Form extends JPanel {
@@ -786,15 +778,35 @@ final class SshPanels {
         Form(String title) {
             super(new GridBagLayout());
             setBorder(new TitledBorder(title));
+            GridBagConstraints c = new GridBagConstraints();
+            c.gridx = 2;
+            c.gridy = 0;
+            c.weightx = 1; // takes the spare width, so the labels stay at the left edge
+            add(Box.createGlue(), c);
         }
 
         void row(String label, JComponent field) {
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(3, 5, 3, 5);
+            c.insets = Ui.insets(3, 5, 3, 5);
+            c.gridx = 0;
             c.gridy = row++;
             c.anchor = GridBagConstraints.WEST;
             add(new JLabel(label), c);
             c.gridx = 1;
+            if (field instanceof JTextField) {
+                c.fill = GridBagConstraints.HORIZONTAL; // all as wide as the widest, so their edges line up
+            }
+            add(field, c);
+        }
+
+        /** A row without a label, across both columns. */
+        void wide(JComponent field) {
+            GridBagConstraints c = new GridBagConstraints();
+            c.insets = Ui.insets(3, 5, 3, 5);
+            c.gridx = 0;
+            c.gridy = row++;
+            c.gridwidth = 2;
+            c.anchor = GridBagConstraints.WEST;
             add(field, c);
         }
     }

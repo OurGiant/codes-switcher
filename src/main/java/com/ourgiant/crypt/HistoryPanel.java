@@ -26,21 +26,16 @@ public class HistoryPanel extends JPanel {
     private final JLabel emptyNote = new JLabel("Nothing yet. Operations you run appear here.", SwingConstants.CENTER);
 
     public HistoryPanel(SessionHistory history, ScreenHost host) {
-        super(new BorderLayout(8, 8));
+        super(Ui.border(8, 8));
         this.history = history;
         this.host = host;
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setBorder(Ui.pad(10, 10, 10, 10));
 
-        JLabel privacy = new JLabel("Kept in memory only and gone when the app closes. Passwords, secrets and keys are never recorded.");
-        privacy.setFont(privacy.getFont().deriveFont(Font.ITALIC));
-        privacy.setForeground(UIManager.getColor("Label.disabledForeground"));
+        JTextArea privacy = Ui.note("Kept in memory only and gone when the app closes. Passwords, secrets and keys are never recorded.");
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-        int[] widths = {70, 130, 210, 230, 260};
-        for (int i = 0; i < widths.length; i++) {
-            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        }
+        Ui.columnWidths(table, 70, 130, 210, 230, 260);
         table.getSelectionModel().addListSelectionListener(e -> showSelected());
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
@@ -54,7 +49,7 @@ public class HistoryPanel extends JPanel {
         listCard.add(new JScrollPane(table), "table");
         listCard.add(emptyNote, "empty");
 
-        JPanel details = new JPanel(new GridLayout(1, 2, 8, 8));
+        JPanel details = new JPanel(Ui.grid(1, 2, 8, 8));
         details.add(titled("Input", inputArea));
         details.add(titled("Output", outputArea));
 
@@ -62,14 +57,10 @@ public class HistoryPanel extends JPanel {
         split.setResizeWeight(0.55);
         split.setBorder(null);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.add(openButton);
-        buttons.add(copyButton);
-        buttons.add(clearButton);
+        JPanel buttons = Ui.actions(openButton, clearButton, copyButton);
         openButton.setToolTipText("Go to the tool with this input filled in (passwords and keys need re-entering)");
 
-        JPanel south = new JPanel(new BorderLayout());
-        privacy.setBorder(BorderFactory.createEmptyBorder(2, 4, 0, 4));
+        JPanel south = new JPanel(Ui.border(0, 8));
         south.add(privacy, BorderLayout.NORTH);
         south.add(buttons, BorderLayout.SOUTH);
 
@@ -170,7 +161,7 @@ public class HistoryPanel extends JPanel {
         JTextArea a = new JTextArea(6, 30);
         a.setEditable(false);
         a.setLineWrap(true);
-        a.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(a);
         return a;
     }
 

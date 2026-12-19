@@ -23,18 +23,18 @@ public class HmacPanel extends JPanel {
     private final JLabel matchLabel = new JLabel(" ");
 
     public HmacPanel() {
-        super(new BorderLayout(10, 10));
+        super(Ui.border(10, 10));
 
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel controls = new JPanel(Ui.row(FlowLayout.LEFT));
         controls.add(new JLabel("Algorithm:"));
         controls.add(algorithmBox);
         controls.add(new JLabel("Key:"));
         controls.add(keyField);
         controls.add(keyFormatBox);
-        controls.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
+        controls.setBorder(Ui.pad(10, 10, 5, 10));
 
         messageArea.setLineWrap(true);
-        messageArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(messageArea);
         JPanel messagePanel = new JPanel(new BorderLayout());
         messagePanel.setBorder(new TitledBorder("Message (UTF-8)"));
         messagePanel.add(new JScrollPane(messageArea), BorderLayout.CENTER);
@@ -50,21 +50,18 @@ public class HmacPanel extends JPanel {
         c.gridx = 1;
         c.gridy = 4;
         c.anchor = GridBagConstraints.WEST;
-        c.insets = new Insets(2, 4, 2, 4);
+        c.insets = Ui.insets(2, 4, 2, 4);
         results.add(matchLabel, c);
 
-        JPanel center = new JPanel(new BorderLayout(10, 10));
-        center.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        JPanel center = new JPanel(Ui.border(10, 10));
+        center.setBorder(Ui.pad(5, 10, 5, 10));
         center.add(messagePanel, BorderLayout.CENTER);
         center.add(results, BorderLayout.SOUTH);
 
         JButton compute = new JButton("Compute HMAC");
         JButton clear = new JButton("Clear All");
-        styleButton(compute, new Color(76, 175, 80));
-        styleButton(clear, new Color(244, 67, 54));
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        buttons.add(compute);
-        buttons.add(clear);
+        JPanel buttons = Ui.actions(compute, clear);
+        buttons.setBorder(Ui.pad(0, 10, 10, 10));
 
         add(controls, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
@@ -125,13 +122,13 @@ public class HmacPanel extends JPanel {
                 || noPad.equals(base64Out.getText().replaceAll("=+$", ""))
                 || noPad.equals(base64UrlOut.getText());
         matchLabel.setText(match ? "✔ Matches" : "✘ Does not match");
-        matchLabel.setForeground(match ? new Color(46, 125, 50) : new Color(198, 40, 40));
+        matchLabel.setForeground(match ? Ui.good() : Ui.bad());
     }
 
     private static void addRow(JPanel panel, int row, String label, JTextField field) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = row;
-        c.insets = new Insets(2, 4, 2, 4);
+        c.insets = Ui.insets(2, 4, 2, 4);
         c.anchor = GridBagConstraints.WEST;
         panel.add(new JLabel(label), c);
         c.gridx = 1;
@@ -152,16 +149,8 @@ public class HmacPanel extends JPanel {
     private static JTextField readOnlyField() {
         JTextField f = new JTextField(40);
         f.setEditable(false);
-        f.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(f);
         return f;
     }
 
-    private static void styleButton(JButton button, Color color) {
-        button.setBackground(color);
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setFont(new Font("Arial", Font.BOLD, 12));
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-    }
 }

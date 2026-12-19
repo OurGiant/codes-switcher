@@ -88,6 +88,7 @@ public class ThemeManager {
     }
 
     private static boolean apply(LookAndFeel laf, String themeName) {
+        Ui.installFonts();
         FlatAnimatedLafChange.showSnapshot();
 
         try {
@@ -97,6 +98,7 @@ public class ThemeManager {
             }
 
             UIManager.setLookAndFeel(laf);
+            Ui.installDefaults();
             MatrixProgressBarUI.reapply();
 
             refreshDisplayableWindows();

@@ -22,7 +22,7 @@ final class SetecDialog {
         Window owner = SwingUtilities.getWindowAncestor(parent);
         JDialog d = new JDialog(owner, "Setec Astronomy", Dialog.ModalityType.APPLICATION_MODAL);
         JLabel words = new JLabel(FROM, SwingConstants.CENTER);
-        words.setFont(new Font(Font.MONOSPACED, Font.BOLD, 34));
+        words.setFont(Ui.monoFont(Font.BOLD, 34));
         words.setForeground(TEXT);
         JLabel note = new JLabel("<html><center>Decrypted and decoded output now resolves letter by letter.<br>"
                 + "Type \"setec astronomy\" again to switch it off.</center></html>", SwingConstants.CENTER);
@@ -30,12 +30,12 @@ final class SetecDialog {
         JButton ok = new JButton("OK");
         ok.addActionListener(e -> d.dispose());
 
-        JPanel p = new JPanel(new BorderLayout(0, 16));
+        JPanel p = new JPanel(Ui.border(0, 16));
         p.setBackground(BACK);
-        p.setBorder(BorderFactory.createEmptyBorder(28, 36, 18, 36));
+        p.setBorder(Ui.pad(28, 36, 18, 36));
         p.add(words, BorderLayout.NORTH);
         p.add(note, BorderLayout.CENTER);
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JPanel buttons = new JPanel(Ui.row(FlowLayout.CENTER));
         buttons.setOpaque(false);
         buttons.add(ok);
         p.add(buttons, BorderLayout.SOUTH);

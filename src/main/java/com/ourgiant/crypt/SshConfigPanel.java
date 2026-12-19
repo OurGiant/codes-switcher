@@ -35,11 +35,11 @@ final class SshConfigPanel extends JPanel {
     final JTextArea configArea = SshPanels.mono(14);
     final JTextArea reportArea = SshPanels.mono(10);
     final JComboBox<String> hostBox = new JComboBox<>();
-    final JLabel status = new JLabel(" ");
+    final JTextArea status = Ui.status();
 
     SshConfigPanel() {
-        super(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        super(Ui.border(8, 8));
+        setBorder(Ui.pad(10, 10, 10, 10));
         aliasField.putClientProperty("JTextField.placeholderText", "Name you'll type: ssh db");
         hostNameField.putClientProperty("JTextField.placeholderText", "Real host name or IP");
         identityField.putClientProperty("JTextField.placeholderText", "~/.ssh/id_ed25519");
@@ -53,13 +53,13 @@ final class SshConfigPanel extends JPanel {
         configArea.setLineWrap(false);
         reportArea.setEditable(false);
         commandField.setEditable(false);
-        commandField.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(commandField);
         hostBox.setEditable(true);
-        configArea.putClientProperty("JTextField.placeholderText", "Open your ~/.ssh/config, paste one, or add hosts from the left");
+        configArea.putClientProperty("JTextField.placeholderText", "Open or paste your ~/.ssh/config");
 
         JButton browseKey = new JButton("…");
         browseKey.setToolTipText("Choose a private key file");
-        JPanel keyRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        JPanel keyRow = new JPanel(Ui.row(FlowLayout.LEFT, 4, 0));
         keyRow.add(identityField);
         keyRow.add(browseKey);
         SshPanels.Form f = new SshPanels.Form("New host");
@@ -72,24 +72,24 @@ final class SshConfigPanel extends JPanel {
         f.row("ProxyJump:", proxyJumpField);
         f.row("Forwards:", forwardsField);
         f.row("Keep-alive:", aliveSpinner);
-        f.row("", forwardAgentBox);
-        f.row("", addKeysBox);
+        JPanel agentRow = new JPanel(Ui.row(FlowLayout.LEFT, 10, 0));
+        agentRow.add(forwardAgentBox);
+        agentRow.add(addKeysBox);
+        f.wide(agentRow);
 
         JButton addButton = new JButton("Add to Config →");
         JButton copyBlock = new JButton("Copy");
-        JPanel previewButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        previewButtons.add(copyBlock);
-        previewButtons.add(addButton);
+        JPanel previewButtons = Ui.actions(addButton, copyBlock);
         JPanel preview = SshPanels.titled("Host block", previewArea);
-        JPanel previewSouth = new JPanel(new BorderLayout(0, 4));
-        JPanel cmd = new JPanel(new BorderLayout(6, 0));
+        JPanel previewSouth = new JPanel(Ui.border(0, 4));
+        JPanel cmd = new JPanel(Ui.border(6, 0));
         cmd.add(new JLabel("Same as:"), BorderLayout.WEST);
         cmd.add(commandField, BorderLayout.CENTER);
         previewSouth.add(cmd, BorderLayout.NORTH);
         previewSouth.add(previewButtons, BorderLayout.SOUTH);
         preview.add(previewSouth, BorderLayout.SOUTH);
 
-        JPanel left = new JPanel(new BorderLayout(0, 6));
+        JPanel left = new JPanel(Ui.border(0, 6));
         left.add(f, BorderLayout.NORTH);
         left.add(preview, BorderLayout.CENTER);
 
@@ -97,14 +97,14 @@ final class SshConfigPanel extends JPanel {
         JButton save = new JButton("Save…");
         JButton check = new JButton("Check");
         JButton resolve = new JButton("Show Settings");
-        JPanel configBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        JPanel configBar = new JPanel(Ui.row(FlowLayout.RIGHT, 6, 0));
         configBar.add(open);
         configBar.add(save);
         configBar.add(check);
         JPanel configBox = SshPanels.titled("ssh config", configArea);
         configBox.add(configBar, BorderLayout.SOUTH);
 
-        JPanel hostRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel hostRow = new JPanel(Ui.row(FlowLayout.LEFT, 6, 0));
         hostRow.add(new JLabel("Settings for host:"));
         hostRow.add(hostBox);
         hostRow.add(resolve);

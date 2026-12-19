@@ -18,7 +18,7 @@ public final class MatrixProgressBarUI extends BasicProgressBarUI {
     private static final Color DIM = new Color(0x0f5a1c);
     private static final Color BRIGHT = new Color(0x39ff14);
     private static final Color HEAD = new Color(0xd8ffd0);
-    private static final int CELL = 9;
+    private final int cell = Ui.px(9);
 
     private static String glyphs;
 
@@ -76,12 +76,12 @@ public final class MatrixProgressBarUI extends BasicProgressBarUI {
     @Override
     public Dimension getPreferredSize(JComponent c) {
         Dimension d = super.getPreferredSize(c);
-        return new Dimension(d.width, Math.max(d.height, 3 * CELL + 2));
+        return new Dimension(d.width, Math.max(d.height, 3 * cell + 2));
     }
 
     private void step(JComponent c) {
-        int cols = Math.max(1, c.getWidth() / CELL);
-        int rows = Math.max(1, c.getHeight() / CELL);
+        int cols = Math.max(1, c.getWidth() / cell);
+        int rows = Math.max(1, c.getHeight() / cell);
         if (drops.length != cols || cells.length == 0 || cells[0].length != rows) {
             drops = new int[cols];
             cells = new char[cols][rows];
@@ -103,11 +103,16 @@ public final class MatrixProgressBarUI extends BasicProgressBarUI {
         }
     }
 
+    /** The system font, not the bundled one, because it may have the katakana. */
+    private Font rainFont() {
+        return new Font(Font.MONOSPACED, Font.PLAIN, cell + 1);
+    }
+
     private char glyph() {
         String g = glyphs;
         if (g == null) {
             // Half-width katakana where the font has them, like the film; digits and letters otherwise.
-            Font f = new Font(Font.MONOSPACED, Font.PLAIN, 10);
+            Font f = rainFont();
             g = f.canDisplay('ｱ') ? "ｦｧｨｩｪｱｲｳｴｵｶｷｸｹｺ0123456789Z"
                     : "0123456789ABCDEFZ:=*+<>";
             glyphs = g;
@@ -130,10 +135,10 @@ public final class MatrixProgressBarUI extends BasicProgressBarUI {
             double done = bar.isIndeterminate() ? 1 : bar.getPercentComplete();
             int filledX = (int) Math.round(w * done);
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, CELL + 1));
+            g2.setFont(rainFont());
             int ascent = g2.getFontMetrics().getAscent();
             for (int i = 0; i < drops.length; i++) {
-                int x = i * CELL;
+                int x = i * cell;
                 boolean filled = x < filledX;
                 for (int j = 0; j < cells[i].length; j++) {
                     int age = drops[i] - j; // 0 at the head of the drop, growing up its tail
@@ -143,7 +148,7 @@ public final class MatrixProgressBarUI extends BasicProgressBarUI {
                     Color base = age == 0 ? HEAD : filled ? BRIGHT : DIM;
                     int alpha = age == 0 ? 255 : Math.max(40, 230 - age * 40);
                     g2.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(), filled || age == 0 ? alpha : alpha / 2));
-                    g2.drawString(String.valueOf(cells[i][j]), x + 1, j * CELL + ascent - 1);
+                    g2.drawString(String.valueOf(cells[i][j]), x + 1, j * cell + ascent - 1);
                 }
             }
             if (!bar.isIndeterminate() && filledX > 0) {

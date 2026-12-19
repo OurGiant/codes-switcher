@@ -37,31 +37,33 @@ final class AboutDialog extends JDialog {
         super(parent, "About Codes Switcher", knownNewerRelease == null);
         String currentVersion = AppVersion.get();
 
-        setLayout(new BorderLayout(12, 12));
-        ((JComponent) getContentPane()).setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        setLayout(Ui.border(12, 12));
+        ((JComponent) getContentPane()).setBorder(Ui.pad(16, 16, 16, 16));
 
-        JLabel iconLabel = new JLabel(loadAppIcon(48));
-        iconLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 12));
+        JLabel iconLabel = new JLabel(loadAppIcon(Ui.px(48)));
+        iconLabel.setVerticalAlignment(SwingConstants.TOP);
+        iconLabel.setBorder(Ui.pad(0, 0, 0, 12));
         add(iconLabel, BorderLayout.WEST);
 
         JEditorPane note = new JEditorPane("text/html", buildHtml(currentVersion));
+        note.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true); // the app's font, not the HTML default
         note.setEditable(false);
         note.setOpaque(false);
         note.setBorder(null);
         JScrollPane scrollPane = new JScrollPane(note);
         scrollPane.setBorder(null);
-        scrollPane.setPreferredSize(new Dimension(400, 200));
+        scrollPane.setPreferredSize(Ui.size(400, 200));
         add(scrollPane, BorderLayout.CENTER);
 
         JLabel updateLabel = new JLabel("Checking for updates...");
-        updateLabel.setForeground(Color.GRAY);
+        updateLabel.setForeground(Ui.secondary());
         if (knownNewerRelease != null) {
             applyNewerReleaseAvailable(updateLabel, knownNewerRelease);
         } else {
             startUpdateCheck(updateLabel, currentVersion);
         }
 
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel buttonPanel = new JPanel(Ui.row(FlowLayout.RIGHT));
         JButton closeButton = new JButton("Close");
         closeButton.addActionListener(e -> setVisible(false));
         buttonPanel.add(closeButton);
@@ -88,7 +90,7 @@ final class AboutDialog extends JDialog {
 
     private static String buildHtml(String currentVersion) {
         return """
-            <html><body style="font-family: sans-serif;">
+            <html><body>
             <h2 style="margin-top: 0;">Codes Switcher</h2>
             <p>Version %s</p>
             <p>A GPG file decryptor and universal text encoder/decoder.</p>
@@ -129,7 +131,7 @@ final class AboutDialog extends JDialog {
                 UpdateChecker.ReleaseInfo info = release.get();
                 if (!UpdateChecker.isNewerVersion(info.version(), currentVersion)) {
                     updateLabel.setText("Up to date");
-                    updateLabel.setForeground(new Color(0, 128, 0));
+                    updateLabel.setForeground(Ui.good());
                     return;
                 }
                 applyNewerReleaseAvailable(updateLabel, info);
@@ -143,7 +145,7 @@ final class AboutDialog extends JDialog {
         // into this Swing HTML label, or a crafted tag (e.g. "999<img src=...>") renders as live HTML,
         // including fetching an attacker-chosen image URL every time this dialog/startup check runs.
         updateLabel.setText("<html><a href=''>Version " + escapeHtml(info.version()) + " available</a></html>");
-        updateLabel.setForeground(new Color(0, 102, 204));
+        updateLabel.setForeground(UIManager.getColor("Component.linkColor"));
         updateLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         updateLabel.addMouseListener(new MouseAdapter() {
             @Override

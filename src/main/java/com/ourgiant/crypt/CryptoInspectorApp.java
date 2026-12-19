@@ -76,7 +76,7 @@ public class CryptoInspectorApp extends JFrame {
     public CryptoInspectorApp() {
         setTitle("JWT / X.509 Inspector");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(820, 700);
+        setSize(Ui.size(820, 700));
         setLocationRelativeTo(null);
         setJMenuBar(AppLauncher.createMenuBar(this));
 
@@ -113,31 +113,32 @@ public class CryptoInspectorApp extends JFrame {
     // ============================== JWT tab ==============================
 
     private JPanel buildJwtTab() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel panel = new JPanel(Ui.border(8, 8));
+        panel.setBorder(Ui.pad(10, 10, 10, 10));
 
-        JPanel topPanel = new JPanel(new BorderLayout(4, 4));
+        JPanel topPanel = new JPanel(Ui.border(4, 4));
         topPanel.add(new JLabel("JWT Token:"), BorderLayout.NORTH);
         jwtInput = new JTextArea(4, 60);
         jwtInput.setLineWrap(true);
-        jwtInput.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(jwtInput);
         topPanel.add(new JScrollPane(jwtInput), BorderLayout.CENTER);
         topPanel.add(buildKeyMaterialPanel(), BorderLayout.SOUTH);
         panel.add(topPanel, BorderLayout.NORTH);
 
         jwtResultArea = new JTextArea();
         jwtResultArea.setEditable(false);
-        jwtResultArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(jwtResultArea);
         panel.add(new JScrollPane(jwtResultArea), BorderLayout.CENTER);
+        panel.add(Ui.actions(verifyButton), BorderLayout.SOUTH);
 
         return panel;
     }
 
     private JPanel buildKeyMaterialPanel() {
-        JPanel container = new JPanel(new BorderLayout(4, 4));
+        JPanel container = new JPanel(Ui.border(4, 4));
         container.setBorder(BorderFactory.createTitledBorder("Verify Against"));
 
-        JPanel radioRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel radioRow = new JPanel(Ui.row(FlowLayout.LEFT));
         hmacOption = new JRadioButton("HMAC Secret", true);
         publicKeyOption = new JRadioButton("Public Key (PEM)");
         jwksOption = new JRadioButton("JWKS URL");
@@ -150,14 +151,14 @@ public class CryptoInspectorApp extends JFrame {
         radioRow.add(jwksOption);
         container.add(radioRow, BorderLayout.NORTH);
 
-        keyMaterialLayout = new CardLayout();
+        keyMaterialLayout = new Ui.FittingCards();
         keyMaterialPanel = new JPanel(keyMaterialLayout);
 
         hmacSecretField = new JTextField();
         keyMaterialPanel.add(labeledField("Shared secret (UTF-8 text):", hmacSecretField), "hmac");
 
         publicKeyArea = new JTextArea(4, 60);
-        publicKeyArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(publicKeyArea);
         JPanel pemPanel = new JPanel(new BorderLayout());
         pemPanel.add(new JLabel("Public key (PEM, \"-----BEGIN PUBLIC KEY-----\"):"), BorderLayout.NORTH);
         pemPanel.add(new JScrollPane(publicKeyArea), BorderLayout.CENTER);
@@ -174,15 +175,12 @@ public class CryptoInspectorApp extends JFrame {
 
         verifyButton = new JButton("Verify");
         verifyButton.addActionListener(e -> performJwtVerification());
-        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttonRow.add(verifyButton);
-        container.add(buttonRow, BorderLayout.SOUTH);
 
         return container;
     }
 
     private JPanel labeledField(String label, JTextField field) {
-        JPanel panel = new JPanel(new BorderLayout(4, 4));
+        JPanel panel = new JPanel(Ui.border(4, 4));
         panel.add(new JLabel(label), BorderLayout.NORTH);
         panel.add(field, BorderLayout.CENTER);
         return panel;
@@ -301,16 +299,16 @@ public class CryptoInspectorApp extends JFrame {
     // ============================== X.509 tab ==============================
 
     private JPanel buildCertTab() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel panel = new JPanel(Ui.border(8, 8));
+        panel.setBorder(Ui.pad(10, 10, 10, 10));
 
-        JPanel topPanel = new JPanel(new BorderLayout(4, 4));
-        topPanel.add(new JLabel("Certificate or CSR (PEM; or leaf+intermediate+root PEMs for chain validation). "
+        JPanel topPanel = new JPanel(Ui.border(4, 4));
+        topPanel.add(Ui.note("Certificate or CSR (PEM; or leaf+intermediate+root PEMs for chain validation). "
                 + "Open File also reads DER, PKCS#12 and JKS:"),
             BorderLayout.NORTH);
         certInput = new JTextArea(8, 60);
         certInput.setLineWrap(true);
-        certInput.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(certInput);
         certInput.putClientProperty("JTextField.placeholderText",
                 "Paste a PEM certificate or CSR, or drop a .pem/.der/.p12/.jks/.csr file");
         // Dropped files go through Open File, which reads DER, keystores and CSRs as well as PEM.
@@ -329,24 +327,23 @@ public class CryptoInspectorApp extends JFrame {
 
         certResultArea = new JTextArea();
         certResultArea.setEditable(false);
-        certResultArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Ui.mono(certResultArea);
         panel.add(new JScrollPane(certResultArea), BorderLayout.CENTER);
+        panel.add(Ui.actions(inspectButton, openFileButton), BorderLayout.SOUTH);
 
         return panel;
     }
 
     private JPanel buildCertActionsPanel() {
-        JPanel container = new JPanel(new BorderLayout(4, 4));
+        JPanel container = new JPanel(Ui.border(4, 4));
 
-        JPanel tlsRow = new JPanel(new BorderLayout(4, 4));
+        JPanel tlsRow = new JPanel(Ui.border(4, 4));
         tlsRow.add(new JLabel("Fetch from TLS host (e.g. example.com:443 or https://example.com):"), BorderLayout.NORTH);
         tlsEndpointField = new JTextField();
         tlsRow.add(tlsEndpointField, BorderLayout.CENTER);
         fetchTlsButton = new JButton("Fetch");
         fetchTlsButton.addActionListener(e -> performTlsFetch());
-        JPanel fetchButtonRow = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        fetchButtonRow.add(fetchTlsButton);
-        tlsRow.add(fetchButtonRow, BorderLayout.SOUTH);
+        tlsRow.add(fetchTlsButton, BorderLayout.EAST);
         container.add(tlsRow, BorderLayout.NORTH);
 
         openFileButton = new JButton("Open File...");
@@ -354,11 +351,6 @@ public class CryptoInspectorApp extends JFrame {
 
         inspectButton = new JButton("Inspect");
         inspectButton.addActionListener(e -> performCertInspection());
-
-        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttonRow.add(openFileButton);
-        buttonRow.add(inspectButton);
-        container.add(buttonRow, BorderLayout.SOUTH);
 
         return container;
     }

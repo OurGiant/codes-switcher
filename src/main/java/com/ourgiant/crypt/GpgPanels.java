@@ -105,7 +105,8 @@ final class GpgPanels {
         final JButton encryptButton = new JButton("Encrypt File");
 
         EncryptPanel(Context ctx) {
-            super(new BorderLayout(8, 8));
+            super(Ui.border(8, 8));
+            setBorder(Ui.pad(10, 10, 10, 10));
             recipientsList.setVisibleRowCount(4);
             recipientsList.setCellRenderer(keyRenderer());
             keyFilesField.setToolTipText("Public key files to encrypt to without importing them. Separate several with ;");
@@ -116,8 +117,8 @@ final class GpgPanels {
             f.fileRow("File to encrypt:", inputField, false, this::suggestOutput);
             f.fileRow("Save encrypted file as:", outputField, true, null);
             JScrollPane recipients = new JScrollPane(recipientsList);
-            recipients.setPreferredSize(new Dimension(300, 80));
-            recipients.setMinimumSize(new Dimension(200, 80));
+            recipients.setPreferredSize(Ui.size(300, 80));
+            recipients.setMinimumSize(Ui.size(200, 80));
             recipientsList.setToolTipText("Ctrl/Cmd-click to choose several recipients");
             f.row("Recipients (keyring):", recipients, null);
             f.fileRow("…or recipient key files:", keyFilesField, false, null);
@@ -126,7 +127,7 @@ final class GpgPanels {
             f.row("", armorBox, null);
             f.row("", trustBox, null);
             add(f, BorderLayout.NORTH);
-            add(buttonRow(encryptButton), BorderLayout.CENTER);
+            add(Ui.actions(encryptButton), BorderLayout.SOUTH);
 
             armorBox.addActionListener(e -> suggestOutput());
             ctx.keyListeners.add(() -> {
@@ -183,7 +184,8 @@ final class GpgPanels {
         final JButton signButton = new JButton("Sign File");
 
         SignPanel(Context ctx) {
-            super(new BorderLayout(8, 8));
+            super(Ui.border(8, 8));
+            setBorder(Ui.pad(10, 10, 10, 10));
             signerBox.setRenderer(keyRenderer());
             modeBox.setRenderer(new DefaultListCellRenderer() {
                 @Override
@@ -205,7 +207,7 @@ final class GpgPanels {
             f.row("Passphrase:", passphraseField, null);
             f.row("", armorBox, null);
             add(f, BorderLayout.NORTH);
-            add(buttonRow(signButton), BorderLayout.CENTER);
+            add(Ui.actions(signButton), BorderLayout.SOUTH);
 
             modeBox.addActionListener(e -> {
                 armorBox.setEnabled(modeBox.getSelectedItem() != GpgOperations.SignMode.CLEARSIGN);
@@ -261,24 +263,23 @@ final class GpgPanels {
         final JTextArea details = new JTextArea(5, 40);
 
         VerifyPanel(Context ctx) {
-            super(new BorderLayout(8, 8));
+            super(Ui.border(8, 8));
+            setBorder(Ui.pad(10, 10, 10, 10));
             dataField.setToolTipText("For a detached signature, the file it signs. Leave empty for clearsigned or signed files.");
             Form f = new Form("Verify");
             f.fileRow("Signature or signed file:", signatureField, false, this::guessDataFile);
             f.fileRow("Signed data (detached only):", dataField, false, null);
             add(f, BorderLayout.NORTH);
 
-            verdict.setFont(verdict.getFont().deriveFont(Font.BOLD, 15f));
+            verdict.putClientProperty("FlatLaf.styleClass", "h4");
             details.setEditable(false);
-            details.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-            JPanel result = new JPanel(new BorderLayout(4, 4));
+            Ui.mono(details);
+            JPanel result = new JPanel(Ui.border(4, 4));
             result.setBorder(new TitledBorder("Result"));
             result.add(verdict, BorderLayout.NORTH);
-            result.add(details, BorderLayout.CENTER);
-            JPanel center = new JPanel(new BorderLayout());
-            center.add(buttonRow(verifyButton), BorderLayout.NORTH);
-            center.add(result, BorderLayout.CENTER);
-            add(center, BorderLayout.CENTER);
+            result.add(new JScrollPane(details), BorderLayout.CENTER);
+            add(result, BorderLayout.CENTER);
+            add(Ui.actions(verifyButton), BorderLayout.SOUTH);
 
             verifyButton.addActionListener(e -> {
                 if (!requireFile(this, signatureField)) {
@@ -302,12 +303,12 @@ final class GpgPanels {
             String text;
             Color color;
             switch (r.status()) {
-                case GOOD -> { text = "✔ Good signature from " + who; color = new Color(46, 125, 50); }
-                case GOOD_EXPIRED_KEY -> { text = "⚠ Valid signature, but the signing key has expired: " + who; color = new Color(230, 126, 34); }
-                case GOOD_REVOKED_KEY -> { text = "⚠ Valid signature, but the signing key was REVOKED: " + who; color = new Color(198, 40, 40); }
-                case BAD -> { text = "✘ BAD signature — the file was modified or isn't what was signed"; color = new Color(198, 40, 40); }
-                case NO_PUBLIC_KEY -> { text = "? Can't check: signer's public key " + r.keyId() + " isn't in your keyring (import it in Keys)"; color = new Color(230, 126, 34); }
-                default -> { text = "✘ " + (r.detail() != null ? r.detail() : "Verification failed — see log"); color = new Color(198, 40, 40); }
+                case GOOD -> { text = "✔ Good signature from " + who; color = Ui.good(); }
+                case GOOD_EXPIRED_KEY -> { text = "⚠ Valid signature, but the signing key has expired: " + who; color = Ui.warn(); }
+                case GOOD_REVOKED_KEY -> { text = "⚠ Valid signature, but the signing key was REVOKED: " + who; color = Ui.bad(); }
+                case BAD -> { text = "✘ BAD signature — the file was modified or isn't what was signed"; color = Ui.bad(); }
+                case NO_PUBLIC_KEY -> { text = "? Can't check: signer's public key " + r.keyId() + " isn't in your keyring (import it in Keys)"; color = Ui.warn(); }
+                default -> { text = "✘ " + (r.detail() != null ? r.detail() : "Verification failed — see log"); color = Ui.bad(); }
             }
             verdict.setText(text);
             verdict.setForeground(color);
@@ -361,16 +362,16 @@ final class GpgPanels {
         final JButton copyFprButton = new JButton("Copy Fingerprint");
 
         KeysPanel(Context ctx) {
-            super(new BorderLayout(8, 8));
+            super(Ui.border(8, 8));
+            setBorder(Ui.pad(10, 10, 10, 10));
             table.setAutoCreateRowSorter(true);
-            table.getColumnModel().getColumn(0).setPreferredWidth(260);
-            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-            buttons.add(refreshButton);
-            buttons.add(importButton);
-            buttons.add(copyFprButton);
+            Ui.columnWidths(table, 240, 150, 80, 85, 90, 90, 60);
+            JPanel buttons = Ui.actions(importButton, copyFprButton, refreshButton);
             JScrollPane scroll = new JScrollPane(table);
-            scroll.setBorder(new TitledBorder("Your keyring"));
-            add(scroll, BorderLayout.CENTER);
+            JPanel keyring = new JPanel(new BorderLayout());
+            keyring.setBorder(new TitledBorder("Your keyring"));
+            keyring.add(scroll, BorderLayout.CENTER);
+            add(keyring, BorderLayout.CENTER);
             add(buttons, BorderLayout.SOUTH);
 
             ctx.keyListeners.add(() -> model.setKeys(ctx.publicKeys, ctx.secretKeys));
@@ -460,7 +461,7 @@ final class GpgPanels {
 
         void row(String label, JComponent field, JComponent extra) {
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(4, 5, 4, 5);
+            c.insets = Ui.insets(4, 5, 4, 5);
             c.gridy = row++;
             c.anchor = GridBagConstraints.WEST;
             add(new JLabel(label), c);
@@ -503,13 +504,6 @@ final class GpgPanels {
             }
             row(label, field, browse);
         }
-    }
-
-    private static JPanel buttonRow(JButton b) {
-        b.setFont(new Font("Arial", Font.BOLD, 14));
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        p.add(b);
-        return p;
     }
 
     private static ListCellRenderer<Object> keyRenderer() {
