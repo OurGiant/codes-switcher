@@ -91,8 +91,69 @@ public final class SshKeys {
         return sb.toString();
     }
 
+    /** Private key file formats this tool writes. */
+    public enum PrivateFormat {
+        OPENSSH("OpenSSH (ssh, Git, most tools)", ""),
+        PPK3("PuTTY .ppk v3 (PuTTY 0.75+)", ".ppk"),
+        PPK2("PuTTY .ppk v2 (older PuTTY, WinSCP 5)", ".ppk");
+
+        private final String label;
+        /** Added to the file name when saving. */
+        public final String extension;
+
+        PrivateFormat(String label, String extension) {
+            this.label = label;
+            this.extension = extension;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** A decrypted private key file, from either format. {@code keys} is null for FIDO keys. */
+    public record PrivateKeyFile(SshPublicKey publicKey, KeyPair keys, String comment, PrivateFormat format, boolean encrypted) {
+    }
+
+    public static boolean looksLikePrivateKey(String text) {
+        return OpenSshPrivateKey.looksLikeKey(text) || PuttyKey.looksLikePpk(text);
+    }
+
+    /**
+     * Reads an OpenSSH or PuTTY private key.
+     *
+     * @throws OpenSshPrivateKey.PassphraseRequiredException if it's encrypted and no passphrase was given
+     * @throws OpenSshPrivateKey.WrongPassphraseException    if the passphrase is wrong
+     */
+    public static PrivateKeyFile readPrivateKey(String text, char[] passphrase) {
+        if (PuttyKey.looksLikePpk(text)) {
+            PuttyKey.Decoded d = PuttyKey.decode(text, passphrase);
+            return new PrivateKeyFile(d.publicKey(), d.keys(), d.comment(), d.version() == 3 ? PrivateFormat.PPK3 : PrivateFormat.PPK2,
+                    d.encrypted());
+        }
+        if (OpenSshPrivateKey.looksLikeKey(text)) {
+            OpenSshPrivateKey.Decoded d = OpenSshPrivateKey.decode(text, passphrase);
+            return new PrivateKeyFile(d.publicKey(), d.keys(), d.comment(), PrivateFormat.OPENSSH, d.encrypted());
+        }
+        throw new SshFormatException("Not an OpenSSH or PuTTY private key");
+    }
+
+    /** Writes a private key; no passphrase if it's null or empty. */
+    public static String writePrivateKey(KeyPair keys, String comment, char[] passphrase, PrivateFormat format)
+            throws GeneralSecurityException {
+        if (keys == null) {
+            throw new SshFormatException("Security-key (FIDO) private keys can't be converted here");
+        }
+        return switch (format) {
+            case OPENSSH -> OpenSshPrivateKey.encode(keys, comment, passphrase);
+            case PPK3 -> PuttyKey.encode(keys, comment, passphrase, 3);
+            case PPK2 -> PuttyKey.encode(keys, comment, passphrase, 2);
+        };
+    }
+
     /** What the pasted text turned out to be. */
-    public enum Source { OPENSSH_LINE, RFC4716, PEM_PUBLIC_KEY, X509_CERTIFICATE, OPENSSH_PRIVATE_KEY }
+    public enum Source { OPENSSH_LINE, RFC4716, PEM_PUBLIC_KEY, X509_CERTIFICATE, OPENSSH_PRIVATE_KEY, PUTTY_KEY }
 
     /** A public key read from pasted text, with where it came from. */
     public record Found(SshPublicKey key, Source source) {
@@ -101,7 +162,7 @@ public final class SshKeys {
     /**
      * Reads one public key from: an OpenSSH line ({@code .pub}, authorized_keys or known_hosts),
      * an RFC 4716 "SSH2" block, a PEM "PUBLIC KEY", an X.509 certificate, or an OpenSSH private
-     * key (whose public half is stored unencrypted).
+     * key or PuTTY .ppk (whose public halves are stored unencrypted).
      */
     public static Found readPublicKey(String text) {
         if (text == null || text.isBlank()) {
@@ -110,6 +171,9 @@ public final class SshKeys {
         String t = text.strip();
         if (OpenSshPrivateKey.looksLikeKey(t)) {
             return new Found(OpenSshPrivateKey.publicKeyOf(t), Source.OPENSSH_PRIVATE_KEY);
+        }
+        if (PuttyKey.looksLikePpk(t)) {
+            return new Found(PuttyKey.info(t).publicKey(), Source.PUTTY_KEY);
         }
         if (t.startsWith("---- BEGIN SSH2 PUBLIC KEY ----")) {
             return new Found(parseRfc4716(t), Source.RFC4716);

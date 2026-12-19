@@ -89,6 +89,83 @@ class SshKeygenInteropTest {
         assertTrue(found.contains("found: line 1"), found);
     }
 
+    @ParameterizedTest
+    @EnumSource(value = KeyType.class, names = {"ED25519", "ECDSA_P384", "RSA_3072"})
+    void sshKeygenAcceptsOurCertificates(KeyType caType) throws Exception {
+        KeyPair ca = SshKeys.generate(caType);
+        var req = new SshCertificates.Request(SshPublicKey.parseLine(SshFixtures.ED_PUB), false, "alice-id", List.of("alice", "bob"),
+                0, SshCertificates.FOREVER, 99, java.util.Map.of("force-command", "/bin/true"), SshCertificates.DEFAULT_USER_EXTENSIONS);
+        Path cert = write("id-cert.pub", SshCertificates.sign(req, ca, "c").toLine() + "\n");
+        String listing = run("ssh-keygen", "-L", "-f", cert.toString());
+        assertTrue(listing.contains("Key ID: \"alice-id\""), listing);
+        assertTrue(listing.contains("Serial: 99"), listing);
+        assertTrue(listing.contains("force-command /bin/true"), listing);
+        assertTrue(listing.contains(SshPublicKey.of(ca.getPublic(), "").sha256Fingerprint()), listing);
+
+        // A revocation list keyed by CA and serial shows ssh-keygen ties the certificate to that CA.
+        Path caPub = write("ca.pub", SshPublicKey.of(ca.getPublic(), "").toLine() + "\n");
+        Path spec = write("krl.spec", "serial: 99\n");
+        Path krl = dir.resolve("krl");
+        run("ssh-keygen", "-k", "-f", krl.toString(), "-s", caPub.toString(), spec.toString());
+        Process p = new ProcessBuilder("ssh-keygen", "-Q", "-f", krl.toString(), cert.toString()).redirectErrorStream(true).start();
+        String q = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        p.waitFor(30, TimeUnit.SECONDS);
+        assertTrue(q.contains("REVOKED"), q);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = KeyType.class, names = {"ED25519", "ECDSA_P256", "RSA_2048"})
+    void puttygenReadsOurPpkFiles(KeyType type) throws Exception {
+        assumeTrue(available("puttygen"), "puttygen not installed");
+        KeyPair kp = SshKeys.generate(type);
+        String expected = SshPublicKey.of(kp.getPublic(), "from codes switcher").toLine();
+        Path passFile = write("pass", "s3cret pass\n");
+        for (int version : new int[]{2, 3}) {
+            Path ppk = write("k" + version + ".ppk", PuttyKey.encode(kp, "from codes switcher", "s3cret pass".toCharArray(), version, 1024, 2));
+            String pub = run("puttygen", ppk.toString(), "-O", "public-openssh", "--old-passphrase", passFile.toString(), "-o", "/dev/stdout");
+            assertEquals(expected, pub.strip());
+            // And back: PuTTYgen's own OpenSSH export is the same private key.
+            Path out = dir.resolve("export" + version);
+            run("puttygen", ppk.toString(), "-O", "private-openssh-new", "--old-passphrase", passFile.toString(), "-o", out.toString());
+            assertSamePrivateKey(kp, OpenSshPrivateKey.decode(Files.readString(out), "s3cret pass".toCharArray()).keys());
+        }
+    }
+
+    @Test
+    void weReadPuttygenKeys() throws Exception {
+        assumeTrue(available("puttygen"), "puttygen not installed");
+        Path passFile = write("pass", "pw\n");
+        for (String type : new String[]{"ed25519", "ecdsa", "rsa"}) {
+            Path ppk = dir.resolve(type + ".ppk");
+            run("puttygen", "-t", type, "-C", "made by puttygen", "--new-passphrase", passFile.toString(), "-o", ppk.toString());
+            String expected = run("puttygen", ppk.toString(), "-O", "public-openssh", "--old-passphrase", passFile.toString(),
+                    "-o", "/dev/stdout").strip();
+            assertEquals(expected, PuttyKey.decode(Files.readString(ppk), "pw".toCharArray()).publicKey().toLine());
+        }
+    }
+
+    /** RSA keys are compared by n, e, p and q: tools may store an equivalent d or CRT values that encode differently. */
+    private static void assertSamePrivateKey(KeyPair expected, KeyPair actual) {
+        if (expected.getPrivate() instanceof java.security.interfaces.RSAPrivateCrtKey e
+                && actual.getPrivate() instanceof java.security.interfaces.RSAPrivateCrtKey a) {
+            assertEquals(e.getModulus(), a.getModulus());
+            assertEquals(e.getPublicExponent(), a.getPublicExponent());
+            assertEquals(java.util.Set.of(e.getPrimeP(), e.getPrimeQ()), java.util.Set.of(a.getPrimeP(), a.getPrimeQ()));
+        } else {
+            assertArrayEquals(expected.getPrivate().getEncoded(), actual.getPrivate().getEncoded());
+        }
+    }
+
+    private static boolean available(String tool) {
+        try {
+            Process p = new ProcessBuilder(tool, "--version").redirectErrorStream(true).start();
+            p.getInputStream().readAllBytes();
+            return p.waitFor(10, TimeUnit.SECONDS);
+        } catch (IOException | InterruptedException e) {
+            return false;
+        }
+    }
+
     private Path write(String name, String content) throws IOException {
         Path p = dir.resolve(name);
         Files.writeString(p, content, StandardCharsets.UTF_8);

@@ -1,6 +1,8 @@
 package com.ourgiant.crypt;
 
 import com.ourgiant.crypt.crypto.ssh.OpenSshPrivateKey;
+import com.ourgiant.crypt.crypto.ssh.PuttyKey;
+import com.ourgiant.crypt.crypto.ssh.SshCertificates;
 import com.ourgiant.crypt.crypto.ssh.SshFormatException;
 import com.ourgiant.crypt.crypto.ssh.SshKeyList;
 import com.ourgiant.crypt.crypto.ssh.SshKeys;
@@ -37,6 +39,8 @@ final class SshPanels {
     static final String GENERATOR = "SSH Key Generator";
     static final String INSPECTOR = "SSH Key Inspector";
     static final String CONVERTER = "SSH Key Converter";
+    static final String SIGNER = "SSH Certificate Signer";
+    static final String CONFIG = "SSH Config";
 
     private static final long MAX_FILE = 1024 * 1024;
 
@@ -55,7 +59,12 @@ final class SshPanels {
                     showInspector.run();
                 })),
                 new ScreenHost.Screen(INSPECTOR, inspector),
-                new ScreenHost.Screen(CONVERTER, new ConverterPanel()));
+                new ScreenHost.Screen(CONVERTER, new ConverterPanel()),
+                new ScreenHost.Screen(SIGNER, new SshCertificatePanel(text -> {
+                    inspector.inspect(text);
+                    showInspector.run();
+                })),
+                new ScreenHost.Screen(CONFIG, new SshConfigPanel()));
     }
 
     // ------------------------------------------------------------------ Generator
@@ -66,6 +75,7 @@ final class SshPanels {
         final JPasswordField passField = new JPasswordField(20);
         final JPasswordField repeatField = new JPasswordField(20);
         final JTextField commandField = new JTextField(62);
+        final JComboBox<SshKeys.PrivateFormat> formatBox = new JComboBox<>(SshKeys.PrivateFormat.values());
         final JTextArea publicArea = mono(4);
         final JTextArea privateArea = mono(10);
         final JTextArea fingerprintArea = mono(10);
@@ -76,6 +86,7 @@ final class SshPanels {
         final JLabel status = new JLabel(" ");
 
         private KeyType generatedType;
+        private SshKeys.PrivateFormat generatedFormat = SshKeys.PrivateFormat.OPENSSH;
 
         GeneratorPanel(java.util.function.Consumer<String> openInInspector) {
             super(new BorderLayout(8, 8));
@@ -91,6 +102,7 @@ final class SshPanels {
             f.row("Comment:", commentField);
             f.row("Passphrase:", passField);
             f.row("Repeat:", repeatField);
+            f.row("Private key as:", formatBox);
             f.row("Same as:", commandField);
 
             outputs.addTab("Public Key", new JScrollPane(publicArea));
@@ -146,6 +158,8 @@ final class SshPanels {
             }
             Arrays.fill(p2, '\0');
             KeyType type = (KeyType) typeBox.getSelectedItem();
+            SshKeys.PrivateFormat format = (SshKeys.PrivateFormat) formatBox.getSelectedItem();
+            boolean withPassphrase = p1.length > 0;
             String comment = commentField.getText().strip();
             generateButton.setEnabled(false);
             status.setText(type.toString().startsWith("RSA") ? "Generating (RSA takes a few seconds)…" : "Generating…");
@@ -156,7 +170,7 @@ final class SshPanels {
                     try {
                         KeyPair kp = SshKeys.generate(type);
                         SshPublicKey pub = SshPublicKey.of(kp.getPublic(), comment);
-                        String priv = OpenSshPrivateKey.encode(kp, comment, p1);
+                        String priv = SshKeys.writePrivateKey(kp, comment, p1, format);
                         return new String[]{pub.toLine(), priv, fingerprintReport(pub)};
                     } finally {
                         Arrays.fill(p1, '\0');
@@ -176,11 +190,11 @@ final class SshPanels {
                             a.setCaretPosition(0);
                         }
                         generatedType = type;
+                        generatedFormat = format;
                         outputs.setSelectedIndex(0);
                         saveButton.setEnabled(true);
                         inspectButton.setEnabled(true);
-                        boolean protectedKey = !OpenSshPrivateKey.cipherName(r[1]).equals("none");
-                        status.setText(protectedKey ? "Done. The private key is protected by your passphrase."
+                        status.setText(withPassphrase ? "Done. The private key is protected by your passphrase."
                                 : "Done. No passphrase: anyone who gets the private key file can use it.");
                         SessionHistory.global().record(GENERATOR, "Generate " + type, comment, r[0], null);
                     } catch (ExecutionException ex) {
@@ -196,12 +210,16 @@ final class SshPanels {
             File sshDir = new File(System.getProperty("user.home"), ".ssh");
             JFileChooser chooser = new JFileChooser(sshDir.isDirectory() ? sshDir : sshDir.getParentFile());
             chooser.setDialogTitle("Save private key (the public key goes next to it, with .pub)");
-            chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), generatedType.defaultFileName));
+            chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), generatedType.defaultFileName + generatedFormat.extension));
             if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
                 return;
             }
             Path priv = chooser.getSelectedFile().toPath();
-            Path pub = priv.resolveSibling(priv.getFileName() + ".pub");
+            String base = priv.getFileName().toString();
+            if (base.endsWith(".ppk")) {
+                base = base.substring(0, base.length() - 4);
+            }
+            Path pub = priv.resolveSibling(base + ".pub");
             if (Files.exists(priv) || Files.exists(pub)) {
                 int ok = JOptionPane.showConfirmDialog(this, priv.getFileName() + " or its .pub already exists. Replace both?",
                         GENERATOR, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
@@ -216,6 +234,28 @@ final class SshPanels {
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(this, "Couldn't save: " + ex.getMessage(), GENERATOR, JOptionPane.ERROR_MESSAGE);
             }
+        }
+    }
+
+    /** Asks where to save a private key and writes it readable only by its owner. */
+    static void savePrivateKey(Component parent, String content, String suggestedName, JLabel status) {
+        File sshDir = new File(System.getProperty("user.home"), ".ssh");
+        JFileChooser chooser = new JFileChooser(sshDir.isDirectory() ? sshDir : null);
+        chooser.setFileHidingEnabled(false);
+        chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), suggestedName));
+        if (chooser.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path p = chooser.getSelectedFile().toPath();
+        if (Files.exists(p) && JOptionPane.showConfirmDialog(parent, p.getFileName() + " exists. Replace it?", "SSH",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            writeOwnerOnly(p, content);
+            status.setText("Saved " + p + " (readable only by you)");
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(parent, "Couldn't save: " + ex.getMessage(), "SSH", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -252,7 +292,7 @@ final class SshPanels {
             setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
             input.setLineWrap(false);
             input.putClientProperty("JTextField.placeholderText",
-                    "Paste a .pub key, an authorized_keys or known_hosts file, an SSH certificate or an OpenSSH private key");
+                    "Paste a .pub key, an authorized_keys or known_hosts file, an SSH certificate, or an OpenSSH or PuTTY private key");
             hostField.putClientProperty("JTextField.placeholderText", "Optional: check which known_hosts lines match");
             portSpinner.setEditor(new JSpinner.NumberEditor(portSpinner, "#"));
 
@@ -321,6 +361,15 @@ final class SshPanels {
     /** The Inspector's report. Package-private for tests. */
     static String report(String text, String host, int port, boolean art) {
         StringBuilder sb = new StringBuilder();
+        if (PuttyKey.looksLikePpk(text)) {
+            PuttyKey.Info info = PuttyKey.info(text);
+            sb.append("PuTTY private key (.ppk version ").append(info.version()).append(")\n");
+            field(sb, "Passphrase", info.encryption().equals("none") ? "none (anyone with the file can use it)"
+                    : "yes (" + info.encryption() + (info.version() == 3 ? ", Argon2id" : ", SHA-1 key derivation: weak, re-save as v3") + ")");
+            keyDetails(sb, info.publicKey(), art);
+            field(sb, "Public key", info.publicKey().toLine());
+            return sb.toString();
+        }
         if (OpenSshPrivateKey.looksLikeKey(text)) {
             SshPublicKey pub = OpenSshPrivateKey.publicKeyOf(text);
             String cipher = OpenSshPrivateKey.cipherName(text);
@@ -421,6 +470,9 @@ final class SshPanels {
                 field(sb, "Extensions", String.join(", ", c.extensions()));
             }
             field(sb, "Signed by", c.signingKey().displayType() + " " + c.signingKey().sha256Fingerprint());
+            field(sb, "Signature", SshCertificates.verify(k)
+                    ? "valid (" + SshCertificates.signatureAlgorithm(k) + "), so this CA really issued it"
+                    : "INVALID: the certificate was altered or the signature is broken");
         });
         for (String w : k.warnings()) {
             sb.append("  ⚠ ").append(w).append('\n');
@@ -433,7 +485,7 @@ final class SshPanels {
     }
 
     private static void field(StringBuilder sb, String name, String value) {
-        sb.append("  ").append(String.format("%-11s", name + ":")).append(value).append('\n');
+        sb.append("  ").append(String.format("%-12s", name + ":")).append(value).append('\n');
     }
 
     static String fingerprintReport(SshPublicKey k) {
@@ -458,15 +510,18 @@ final class SshPanels {
         final JPasswordField newPass = new JPasswordField(12);
         final JPasswordField repeatPass = new JPasswordField(12);
         final JButton convertButton = new JButton("Convert");
-        final JButton repassButton = new JButton("Change Passphrase");
+        final JComboBox<SshKeys.PrivateFormat> formatBox = new JComboBox<>(SshKeys.PrivateFormat.values());
+        final JButton repassButton = new JButton("Convert Private Key");
+        final JButton savePrivateButton = new JButton("Save Private Key…");
         final JLabel status = new JLabel(" ");
+        private SshKeys.PrivateFormat savedFormat;
 
         ConverterPanel() {
             super(new BorderLayout(8, 8));
             setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
             input.setLineWrap(false);
             input.putClientProperty("JTextField.placeholderText",
-                    "Paste a public key in any format (OpenSSH, SSH2/RFC 4716, PEM, X.509 certificate) or an OpenSSH private key");
+                    "Paste a public key (OpenSSH, SSH2/RFC 4716, PEM, X.509 certificate) or a private key (OpenSSH or PuTTY .ppk)");
             commentField.putClientProperty("JTextField.placeholderText", "Keep the key's own comment");
             hostField.putClientProperty("JTextField.placeholderText", "For a known_hosts line");
             portSpinner.setEditor(new JSpinner.NumberEditor(portSpinner, "#"));
@@ -488,14 +543,18 @@ final class SshPanels {
             passRow.add(newPass);
             passRow.add(new JLabel("Repeat:"));
             passRow.add(repeatPass);
-            JPanel passButton = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-            passButton.add(repassButton);
+            JPanel formatRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            formatRow.add(new JLabel("Save as:"));
+            formatRow.add(formatBox);
+            formatRow.add(repassButton);
+            JPanel passRows = new JPanel(new GridLayout(2, 1, 0, 4));
+            passRows.add(passRow);
+            passRows.add(formatRow);
             JPanel passBox = new JPanel(new BorderLayout());
-            passBox.setBorder(new TitledBorder("OpenSSH private key passphrase (like ssh-keygen -p)"));
-            passBox.add(passRow, BorderLayout.CENTER);
-            passBox.add(passButton, BorderLayout.EAST);
-            passBox.add(note("Leave New empty to remove the passphrase. The comment above, if set, replaces the key's comment."),
-                    BorderLayout.SOUTH);
+            passBox.setBorder(new TitledBorder("Private key: change passphrase or format (like ssh-keygen -p or PuTTYgen)"));
+            passBox.add(passRows, BorderLayout.CENTER);
+            passBox.add(note("Reads OpenSSH and PuTTY .ppk keys. Leave New empty for no passphrase. "
+                    + "The comment above, if set, replaces the key's comment."), BorderLayout.SOUTH);
 
             JPanel settings = new JPanel(new BorderLayout(0, 6));
             settings.add(f, BorderLayout.NORTH);
@@ -513,6 +572,8 @@ final class SshPanels {
             buttons.add(open);
             buttons.add(convertButton);
             buttons.add(copy);
+            buttons.add(savePrivateButton);
+            savePrivateButton.setEnabled(false);
 
             JPanel north = new JPanel(new BorderLayout(0, 6));
             north.add(titled("Key", input), BorderLayout.CENTER);
@@ -533,6 +594,8 @@ final class SshPanels {
                 }
             });
             repassButton.addActionListener(e -> changePassphrase());
+            savePrivateButton.addActionListener(e -> savePrivateKey(this, privateArea.getText(),
+                    "id_key" + (savedFormat == null ? "" : savedFormat.extension), status));
             copy.addActionListener(e -> copyShown(outputs));
             open.addActionListener(e -> openFile(this, input).ifPresent(t -> convert()));
         }
@@ -563,6 +626,7 @@ final class SshPanels {
                     case PEM_PUBLIC_KEY -> "a PEM public key";
                     case X509_CERTIFICATE -> "an X.509 certificate";
                     case OPENSSH_PRIVATE_KEY -> "an OpenSSH private key";
+                    case PUTTY_KEY -> "a PuTTY private key";
                 });
                 SessionHistory.global().record(CONVERTER, "Convert " + k.displayType(), k.toLine(), k.toLine(), null);
             } catch (SshFormatException | IllegalArgumentException ex) {
@@ -572,10 +636,11 @@ final class SshPanels {
 
         void changePassphrase() {
             String text = input.getText();
-            if (!OpenSshPrivateKey.looksLikeKey(text)) {
-                status.setText("Paste an OpenSSH private key (-----BEGIN OPENSSH PRIVATE KEY-----) first.");
+            if (!SshKeys.looksLikePrivateKey(text)) {
+                status.setText("Paste an OpenSSH private key (-----BEGIN OPENSSH PRIVATE KEY-----) or a PuTTY .ppk first.");
                 return;
             }
+            SshKeys.PrivateFormat format = (SshKeys.PrivateFormat) formatBox.getSelectedItem();
             char[] old = oldPass.getPassword();
             char[] p1 = newPass.getPassword();
             char[] p2 = repeatPass.getPassword();
@@ -595,11 +660,8 @@ final class SshPanels {
                 @Override
                 protected String doInBackground() throws Exception {
                     try {
-                        OpenSshPrivateKey.Decoded d = OpenSshPrivateKey.decode(text, old);
-                        if (d.keys() == null) {
-                            throw new SshFormatException("Security-key (FIDO) private keys can't be re-encrypted here");
-                        }
-                        return OpenSshPrivateKey.encode(d.keys(), comment.isEmpty() ? d.comment() : comment, p1);
+                        SshKeys.PrivateKeyFile d = SshKeys.readPrivateKey(text, old);
+                        return SshKeys.writePrivateKey(d.keys(), comment.isEmpty() ? d.comment() : comment, p1, format);
                     } finally {
                         Arrays.fill(old, '\0');
                         Arrays.fill(p1, '\0');
@@ -615,15 +677,19 @@ final class SshPanels {
                         privateArea.setText(pem);
                         privateArea.setCaretPosition(0);
                         outputs.setSelectedIndex(4);
-                        boolean encrypted = !OpenSshPrivateKey.cipherName(pem).equals("none");
-                        status.setText(encrypted ? "Re-encrypted with the new passphrase. Save it over the old file."
-                                : "Passphrase removed. Anyone who gets this file can use the key.");
+                        savedFormat = format;
+                        savePrivateButton.setEnabled(true);
+                        boolean encrypted = !pem.contains("Encryption: none") && (PuttyKey.looksLikePpk(pem)
+                                || !OpenSshPrivateKey.cipherName(pem).equals("none"));
+                        status.setText("Wrote " + format + (encrypted ? ", protected by the new passphrase."
+                                : ", with no passphrase: anyone who gets this file can use the key."));
                         oldPass.setText("");
                         newPass.setText("");
                         repeatPass.setText("");
                     } catch (ExecutionException ex) {
                         status.setText(ex.getCause() instanceof OpenSshPrivateKey.PassphraseRequiredException
                                 ? "This key has a passphrase: enter it as Current." : ex.getCause().getMessage());
+                        savePrivateButton.setEnabled(false);
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                     }
@@ -634,7 +700,7 @@ final class SshPanels {
 
     // ------------------------------------------------------------------ helpers
 
-    private static java.util.Optional<String> openFile(Component parent, JTextArea target) {
+    static java.util.Optional<String> openFile(Component parent, JTextArea target) {
         File sshDir = new File(System.getProperty("user.home"), ".ssh");
         JFileChooser chooser = new JFileChooser(sshDir.isDirectory() ? sshDir : null);
         chooser.setFileHidingEnabled(false);
@@ -668,14 +734,14 @@ final class SshPanels {
         }
     }
 
-    private static void copyShown(JTabbedPane tabs) {
+    static void copyShown(JTabbedPane tabs) {
         JTextArea shown = (JTextArea) ((JScrollPane) tabs.getSelectedComponent()).getViewport().getView();
         shown.selectAll();
         shown.copy();
         shown.select(0, 0);
     }
 
-    private static void onChange(javax.swing.text.JTextComponent field, Runnable r) {
+    static void onChange(javax.swing.text.JTextComponent field, Runnable r) {
         field.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -694,27 +760,27 @@ final class SshPanels {
         });
     }
 
-    private static JTextArea mono(int rows) {
+    static JTextArea mono(int rows) {
         JTextArea a = new JTextArea(rows, 60);
         a.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         a.setLineWrap(true);
         return a;
     }
 
-    private static JPanel titled(String title, JComponent c) {
+    static JPanel titled(String title, JComponent c) {
         JPanel p = new JPanel(new BorderLayout());
         p.setBorder(new TitledBorder(title));
         p.add(new JScrollPane(c), BorderLayout.CENTER);
         return p;
     }
 
-    private static JLabel note(String text) {
+    static JLabel note(String text) {
         JLabel l = new JLabel("<html>" + text + "</html>");
         l.setForeground(UIManager.getColor("Label.disabledForeground"));
         return l;
     }
 
-    private static final class Form extends JPanel {
+    static final class Form extends JPanel {
         private int row;
 
         Form(String title) {

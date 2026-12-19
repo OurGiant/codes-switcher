@@ -74,6 +74,10 @@ class SshPublicKeyTest {
         assertTrue(cert.isCertificate());
         assertEquals("ssh-ed25519", cert.baseType());
         assertEquals("ED25519-CERT", cert.displayType());
+        // Like ssh-keygen -l, a certificate has the fingerprint of the key it certifies.
+        assertEquals(ED_SHA256, cert.sha256Fingerprint());
+        assertEquals(ED_PUB.substring(0, ED_PUB.lastIndexOf(' ')),
+                new SshPublicKey(SshPublicKey.ED25519, cert.plainBlob(), "").toLine());
         SshPublicKey.CertInfo info = cert.certificate().orElseThrow();
         assertEquals("alice-cert", info.keyId());
         assertEquals(List.of("alice", "bob"), info.principals());

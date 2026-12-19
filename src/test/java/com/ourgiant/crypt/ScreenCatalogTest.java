@@ -42,7 +42,8 @@ class ScreenCatalogTest {
             "enigma, Enigma", "imitation, Enigma", "ottendorf, Book Cipher", "book, Book Cipher", "atbash, Substitution",
             "caesar, Substitution", "rot, Substitution", "vigenere, Substitution", "crack, Vigenère Cracker",
             "vigenere-crack, Vigenère Cracker", "ssh, SSH Key Generator", "ssh-keygen, SSH Key Generator",
-            "known_hosts, SSH Key Inspector", "fingerprint, SSH Key Inspector", "rfc4716, SSH Key Converter"})
+            "known_hosts, SSH Key Inspector", "fingerprint, SSH Key Inspector", "rfc4716, SSH Key Converter", "ssh-ca, SSH Certificate Signer",
+            "ssh-config, SSH Config", "proxyjump, SSH Config"})
     void resolvesToolArgument(String tool, String title) {
         assertEquals(Optional.of(title), ScreenCatalog.resolve(tool).map(ScreenCatalog.Entry::title));
     }

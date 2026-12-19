@@ -97,6 +97,10 @@ public final class SshWire {
             return b;
         }
 
+        public int position() {
+            return pos;
+        }
+
         public int remaining() {
             return data.length - pos;
         }

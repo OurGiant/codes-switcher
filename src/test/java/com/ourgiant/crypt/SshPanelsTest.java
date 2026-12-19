@@ -32,6 +32,47 @@ class SshPanelsTest {
     }
 
     @Test
+    void reportsPuttyKeys() {
+        String ppk = """
+                PuTTY-User-Key-File-2: ssh-ed25519
+                Encryption: aes256-cbc
+                Comment: ed c
+                Public-Lines: 2
+                AAAAC3NzaC1lZDI1NTE5AAAAIFPhOkUATosDTo6wf4VGdt/Id0vbwoUrF8+FWw24
+                DNNw
+                Private-Lines: 1
+                hSDA211Yof4nmZWRCWprXTWXfvvzV/1N67NOHyWWqaAZiusosOwtU3RJLjDEc2dM
+                Private-MAC: 4610e0c1aeca0e1e00ee2da306a4d74f00efd652
+                """;
+        String r = SshPanels.report(ppk, "", 22, false);
+        assertTrue(r.startsWith("PuTTY private key (.ppk version 2)"), r);
+        assertTrue(r.contains("re-save as v3"));
+        assertTrue(r.contains("Comment:    ed c"));
+    }
+
+    @Test
+    void certificateHowToNamesTheRightSshdSetting() throws Exception {
+        var ca = com.ourgiant.crypt.crypto.ssh.SshPublicKey.parseLine(ED_PUB);
+        String user = SshCertificatePanel.howTo(false, ca, java.util.List.of("alice"));
+        assertTrue(user.contains("TrustedUserCAKeys /etc/ssh/user_ca.pub"));
+        assertTrue(user.contains(ca.toLine().substring(0, ca.toLine().lastIndexOf(' '))));
+        assertFalse(user.contains("fixture@example"), "the CA line drops the comment");
+        String host = SshCertificatePanel.howTo(true, ca, java.util.List.of("*.example.com"));
+        assertTrue(host.contains("HostCertificate"));
+        assertTrue(host.contains("@cert-authority *.example.com ssh-ed25519 "));
+    }
+
+    @Test
+    void savesConfigWithBackup(@TempDir Path dir) throws Exception {
+        Path cfg = dir.resolve("config");
+        assertNull(SshConfigPanel.save(cfg, "Host a"));
+        assertEquals("Host a\n", Files.readString(cfg));
+        assertEquals("config.bak", SshConfigPanel.save(cfg, "Host b\n"));
+        assertEquals("Host a\n", Files.readString(dir.resolve("config.bak")));
+        assertEquals("Host b\n", Files.readString(cfg));
+    }
+
+    @Test
     void writesPrivateKeysOwnerOnly(@TempDir Path dir) throws Exception {
         assumeTrue(dir.getFileSystem().supportedFileAttributeViews().contains("posix"));
         Path p = dir.resolve("id_test");

@@ -99,7 +99,8 @@ public record SshPublicKey(String type, byte[] blob, String comment) {
 
     /** What an OpenSSH certificate ({@code *-cert-v01@openssh.com}) says about itself. */
     public record CertInfo(long serial, boolean hostCert, String keyId, List<String> principals, long validAfter,
-                           long validBefore, List<String> criticalOptions, List<String> extensions, SshPublicKey signingKey) {
+                           long validBefore, List<String> criticalOptions, List<String> extensions, SshPublicKey signingKey,
+                           byte[] signature) {
 
         /** {@code validBefore} of all ones means "forever". */
         public boolean neverExpires() {
@@ -226,7 +227,7 @@ public record SshPublicKey(String type, byte[] blob, String comment) {
         return isCertificate() ? name + "-CERT" : name;
     }
 
-    /** {@code SHA256:…} as ssh-keygen prints it (unpadded Base64). */
+    /** {@code SHA256:…} as ssh-keygen prints it (unpadded Base64); a certificate has its key's fingerprint. */
     public String sha256Fingerprint() {
         return "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(digest("SHA-256"));
     }
@@ -352,9 +353,30 @@ public record SshPublicKey(String type, byte[] blob, String comment) {
         sb.append("+\n");
     }
 
+    /**
+     * The key without its certificate: for a certificate, its type without "-cert-v01" and the key
+     * fields. OpenSSH fingerprints a certificate by this, so it matches the plain key's fingerprint.
+     */
+    public byte[] plainBlob() {
+        if (!isCertificate()) {
+            return blob.clone();
+        }
+        SshWire.Reader r = new SshWire.Reader(blob);
+        r.string();   // type
+        r.string();   // nonce
+        int start = r.position();
+        try {
+            keyFields(baseType(), r);
+        } catch (GeneralSecurityException e) {
+            throw new SshFormatException("Invalid certificate key: " + e.getMessage(), e);
+        }
+        byte[] fields = Arrays.copyOfRange(blob, start, r.position());
+        return new SshWire.Writer().string(baseType()).raw(fields).toByteArray();
+    }
+
     private byte[] digest(String alg) {
         try {
-            return MessageDigest.getInstance(alg).digest(blob);
+            return MessageDigest.getInstance(alg).digest(plainBlob());
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }
@@ -446,8 +468,11 @@ public record SshPublicKey(String type, byte[] blob, String comment) {
         List<String> extensions = optionNames(r.string());
         r.string();   // reserved
         SshPublicKey ca = fromBlob(r.string(), "");
-        r.string();   // signature
-        return new CertInfo(serial, certType == 2, keyId, List.copyOf(principals), after, before, critical, extensions, ca);
+        byte[] signature = r.string();
+        if (r.remaining() != 0) {
+            throw new SshFormatException("Unexpected bytes after the certificate signature");
+        }
+        return new CertInfo(serial, certType == 2, keyId, List.copyOf(principals), after, before, critical, extensions, ca, signature);
     }
 
     private static List<String> optionNames(byte[] packed) {
